@@ -58,6 +58,11 @@ class BlockMaterials:
     def _load_tile(self, variant_key, slot):
         block_id, textures = self.variant_textures[variant_key]
         filename = textures.get(slot) or textures.get('side')
+        rotate = False
+        if filename and '@rot90' in filename:
+            # 横放原木的某些面需要把竖向木纹转成横向，避免额外增加贴图文件
+            filename, _, _ = filename.partition('@rot90')
+            rotate = True
         if filename:
             path = self.texture_dir / filename
             if path.exists():
@@ -74,6 +79,8 @@ class BlockMaterials:
                         face = ('top' if slot == 'top'
                                 else 'bottom' if slot == 'bottom' else 'side')
                         self._tint_grass(image, face)
+                    if rotate:
+                        image = image.transpose(Image.Transpose.ROTATE_90)
                     return image
                 except OSError:
                     pass

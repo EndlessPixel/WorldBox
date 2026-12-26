@@ -356,14 +356,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "oak_log.png",
+        "top": "oak_log.png@rot90",
         "bottom": "oak_log.png",
         "+x": "oak_log_top.png",
-        "-x": "oak_log_top.png"
+        "-x": "oak_log_top.png",
+        "+z": "oak_log.png@rot90",
+        "-z": "oak_log.png@rot90"
       },
       "axis=z": {
         "top": "oak_log.png",
-        "bottom": "oak_log.png",
+        "bottom": "oak_log.png@rot90",
+        "+x": "oak_log.png@rot90",
+        "-x": "oak_log.png@rot90",
         "+z": "oak_log_top.png",
         "-z": "oak_log_top.png"
       }
@@ -391,14 +395,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "stripped_oak_log.png",
+        "top": "stripped_oak_log.png@rot90",
         "bottom": "stripped_oak_log.png",
         "+x": "stripped_oak_log_top.png",
-        "-x": "stripped_oak_log_top.png"
+        "-x": "stripped_oak_log_top.png",
+        "+z": "stripped_oak_log.png@rot90",
+        "-z": "stripped_oak_log.png@rot90"
       },
       "axis=z": {
         "top": "stripped_oak_log.png",
-        "bottom": "stripped_oak_log.png",
+        "bottom": "stripped_oak_log.png@rot90",
+        "+x": "stripped_oak_log.png@rot90",
+        "-x": "stripped_oak_log.png@rot90",
         "+z": "stripped_oak_log_top.png",
         "-z": "stripped_oak_log_top.png"
       }
@@ -426,14 +434,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "spruce_log.png",
+        "top": "spruce_log.png@rot90",
         "bottom": "spruce_log.png",
         "+x": "spruce_log_top.png",
-        "-x": "spruce_log_top.png"
+        "-x": "spruce_log_top.png",
+        "+z": "spruce_log.png@rot90",
+        "-z": "spruce_log.png@rot90"
       },
       "axis=z": {
         "top": "spruce_log.png",
-        "bottom": "spruce_log.png",
+        "bottom": "spruce_log.png@rot90",
+        "+x": "spruce_log.png@rot90",
+        "-x": "spruce_log.png@rot90",
         "+z": "spruce_log_top.png",
         "-z": "spruce_log_top.png"
       }
@@ -461,14 +473,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "stripped_spruce_log.png",
+        "top": "stripped_spruce_log.png@rot90",
         "bottom": "stripped_spruce_log.png",
         "+x": "stripped_spruce_log_top.png",
-        "-x": "stripped_spruce_log_top.png"
+        "-x": "stripped_spruce_log_top.png",
+        "+z": "stripped_spruce_log.png@rot90",
+        "-z": "stripped_spruce_log.png@rot90"
       },
       "axis=z": {
         "top": "stripped_spruce_log.png",
-        "bottom": "stripped_spruce_log.png",
+        "bottom": "stripped_spruce_log.png@rot90",
+        "+x": "stripped_spruce_log.png@rot90",
+        "-x": "stripped_spruce_log.png@rot90",
         "+z": "stripped_spruce_log_top.png",
         "-z": "stripped_spruce_log_top.png"
       }
@@ -515,14 +531,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "birch_log.png",
+        "top": "birch_log.png@rot90",
         "bottom": "birch_log.png",
         "+x": "birch_log_top.png",
-        "-x": "birch_log_top.png"
+        "-x": "birch_log_top.png",
+        "+z": "birch_log.png@rot90",
+        "-z": "birch_log.png@rot90"
       },
       "axis=z": {
         "top": "birch_log.png",
-        "bottom": "birch_log.png",
+        "bottom": "birch_log.png@rot90",
+        "+x": "birch_log.png@rot90",
+        "-x": "birch_log.png@rot90",
         "+z": "birch_log_top.png",
         "-z": "birch_log_top.png"
       }
@@ -550,14 +570,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "stripped_birch_log.png",
+        "top": "stripped_birch_log.png@rot90",
         "bottom": "stripped_birch_log.png",
         "+x": "stripped_birch_log_top.png",
-        "-x": "stripped_birch_log_top.png"
+        "-x": "stripped_birch_log_top.png",
+        "+z": "stripped_birch_log.png@rot90",
+        "-z": "stripped_birch_log.png@rot90"
       },
       "axis=z": {
         "top": "stripped_birch_log.png",
-        "bottom": "stripped_birch_log.png",
+        "bottom": "stripped_birch_log.png@rot90",
+        "+x": "stripped_birch_log.png@rot90",
+        "-x": "stripped_birch_log.png@rot90",
         "+z": "stripped_birch_log_top.png",
         "-z": "stripped_birch_log_top.png"
       }
@@ -604,14 +628,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "jungle_log.png",
+        "top": "jungle_log.png@rot90",
         "bottom": "jungle_log.png",
         "+x": "jungle_log_top.png",
-        "-x": "jungle_log_top.png"
+        "-x": "jungle_log_top.png",
+        "+z": "jungle_log.png@rot90",
+        "-z": "jungle_log.png@rot90"
       },
       "axis=z": {
         "top": "jungle_log.png",
-        "bottom": "jungle_log.png",
+        "bottom": "jungle_log.png@rot90",
+        "+x": "jungle_log.png@rot90",
+        "-x": "jungle_log.png@rot90",
         "+z": "jungle_log_top.png",
         "-z": "jungle_log_top.png"
       }
@@ -639,14 +667,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "stripped_jungle_log.png",
+        "top": "stripped_jungle_log.png@rot90",
         "bottom": "stripped_jungle_log.png",
         "+x": "stripped_jungle_log_top.png",
-        "-x": "stripped_jungle_log_top.png"
+        "-x": "stripped_jungle_log_top.png",
+        "+z": "stripped_jungle_log.png@rot90",
+        "-z": "stripped_jungle_log.png@rot90"
       },
       "axis=z": {
         "top": "stripped_jungle_log.png",
-        "bottom": "stripped_jungle_log.png",
+        "bottom": "stripped_jungle_log.png@rot90",
+        "+x": "stripped_jungle_log.png@rot90",
+        "-x": "stripped_jungle_log.png@rot90",
         "+z": "stripped_jungle_log_top.png",
         "-z": "stripped_jungle_log_top.png"
       }
@@ -693,14 +725,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "acacia_log.png",
+        "top": "acacia_log.png@rot90",
         "bottom": "acacia_log.png",
         "+x": "acacia_log_top.png",
-        "-x": "acacia_log_top.png"
+        "-x": "acacia_log_top.png",
+        "+z": "acacia_log.png@rot90",
+        "-z": "acacia_log.png@rot90"
       },
       "axis=z": {
         "top": "acacia_log.png",
-        "bottom": "acacia_log.png",
+        "bottom": "acacia_log.png@rot90",
+        "+x": "acacia_log.png@rot90",
+        "-x": "acacia_log.png@rot90",
         "+z": "acacia_log_top.png",
         "-z": "acacia_log_top.png"
       }
@@ -728,14 +764,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "stripped_acacia_log.png",
+        "top": "stripped_acacia_log.png@rot90",
         "bottom": "stripped_acacia_log.png",
         "+x": "stripped_acacia_log_top.png",
-        "-x": "stripped_acacia_log_top.png"
+        "-x": "stripped_acacia_log_top.png",
+        "+z": "stripped_acacia_log.png@rot90",
+        "-z": "stripped_acacia_log.png@rot90"
       },
       "axis=z": {
         "top": "stripped_acacia_log.png",
-        "bottom": "stripped_acacia_log.png",
+        "bottom": "stripped_acacia_log.png@rot90",
+        "+x": "stripped_acacia_log.png@rot90",
+        "-x": "stripped_acacia_log.png@rot90",
         "+z": "stripped_acacia_log_top.png",
         "-z": "stripped_acacia_log_top.png"
       }
@@ -782,14 +822,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "dark_oak_log.png",
+        "top": "dark_oak_log.png@rot90",
         "bottom": "dark_oak_log.png",
         "+x": "dark_oak_log_top.png",
-        "-x": "dark_oak_log_top.png"
+        "-x": "dark_oak_log_top.png",
+        "+z": "dark_oak_log.png@rot90",
+        "-z": "dark_oak_log.png@rot90"
       },
       "axis=z": {
         "top": "dark_oak_log.png",
-        "bottom": "dark_oak_log.png",
+        "bottom": "dark_oak_log.png@rot90",
+        "+x": "dark_oak_log.png@rot90",
+        "-x": "dark_oak_log.png@rot90",
         "+z": "dark_oak_log_top.png",
         "-z": "dark_oak_log_top.png"
       }
@@ -817,14 +861,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "stripped_dark_oak_log.png",
+        "top": "stripped_dark_oak_log.png@rot90",
         "bottom": "stripped_dark_oak_log.png",
         "+x": "stripped_dark_oak_log_top.png",
-        "-x": "stripped_dark_oak_log_top.png"
+        "-x": "stripped_dark_oak_log_top.png",
+        "+z": "stripped_dark_oak_log.png@rot90",
+        "-z": "stripped_dark_oak_log.png@rot90"
       },
       "axis=z": {
         "top": "stripped_dark_oak_log.png",
-        "bottom": "stripped_dark_oak_log.png",
+        "bottom": "stripped_dark_oak_log.png@rot90",
+        "+x": "stripped_dark_oak_log.png@rot90",
+        "-x": "stripped_dark_oak_log.png@rot90",
         "+z": "stripped_dark_oak_log_top.png",
         "-z": "stripped_dark_oak_log_top.png"
       }
@@ -871,14 +919,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "mangrove_log.png",
+        "top": "mangrove_log.png@rot90",
         "bottom": "mangrove_log.png",
         "+x": "mangrove_log_top.png",
-        "-x": "mangrove_log_top.png"
+        "-x": "mangrove_log_top.png",
+        "+z": "mangrove_log.png@rot90",
+        "-z": "mangrove_log.png@rot90"
       },
       "axis=z": {
         "top": "mangrove_log.png",
-        "bottom": "mangrove_log.png",
+        "bottom": "mangrove_log.png@rot90",
+        "+x": "mangrove_log.png@rot90",
+        "-x": "mangrove_log.png@rot90",
         "+z": "mangrove_log_top.png",
         "-z": "mangrove_log_top.png"
       }
@@ -906,14 +958,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "stripped_mangrove_log.png",
+        "top": "stripped_mangrove_log.png@rot90",
         "bottom": "stripped_mangrove_log.png",
         "+x": "stripped_mangrove_log_top.png",
-        "-x": "stripped_mangrove_log_top.png"
+        "-x": "stripped_mangrove_log_top.png",
+        "+z": "stripped_mangrove_log.png@rot90",
+        "-z": "stripped_mangrove_log.png@rot90"
       },
       "axis=z": {
         "top": "stripped_mangrove_log.png",
-        "bottom": "stripped_mangrove_log.png",
+        "bottom": "stripped_mangrove_log.png@rot90",
+        "+x": "stripped_mangrove_log.png@rot90",
+        "-x": "stripped_mangrove_log.png@rot90",
         "+z": "stripped_mangrove_log_top.png",
         "-z": "stripped_mangrove_log_top.png"
       }
@@ -960,14 +1016,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "cherry_log.png",
+        "top": "cherry_log.png@rot90",
         "bottom": "cherry_log.png",
         "+x": "cherry_log_top.png",
-        "-x": "cherry_log_top.png"
+        "-x": "cherry_log_top.png",
+        "+z": "cherry_log.png@rot90",
+        "-z": "cherry_log.png@rot90"
       },
       "axis=z": {
         "top": "cherry_log.png",
-        "bottom": "cherry_log.png",
+        "bottom": "cherry_log.png@rot90",
+        "+x": "cherry_log.png@rot90",
+        "-x": "cherry_log.png@rot90",
         "+z": "cherry_log_top.png",
         "-z": "cherry_log_top.png"
       }
@@ -995,14 +1055,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "stripped_cherry_log.png",
+        "top": "stripped_cherry_log.png@rot90",
         "bottom": "stripped_cherry_log.png",
         "+x": "stripped_cherry_log_top.png",
-        "-x": "stripped_cherry_log_top.png"
+        "-x": "stripped_cherry_log_top.png",
+        "+z": "stripped_cherry_log.png@rot90",
+        "-z": "stripped_cherry_log.png@rot90"
       },
       "axis=z": {
         "top": "stripped_cherry_log.png",
-        "bottom": "stripped_cherry_log.png",
+        "bottom": "stripped_cherry_log.png@rot90",
+        "+x": "stripped_cherry_log.png@rot90",
+        "-x": "stripped_cherry_log.png@rot90",
         "+z": "stripped_cherry_log_top.png",
         "-z": "stripped_cherry_log_top.png"
       }
@@ -1049,14 +1113,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "pale_oak_log.png",
+        "top": "pale_oak_log.png@rot90",
         "bottom": "pale_oak_log.png",
         "+x": "pale_oak_log_top.png",
-        "-x": "pale_oak_log_top.png"
+        "-x": "pale_oak_log_top.png",
+        "+z": "pale_oak_log.png@rot90",
+        "-z": "pale_oak_log.png@rot90"
       },
       "axis=z": {
         "top": "pale_oak_log.png",
-        "bottom": "pale_oak_log.png",
+        "bottom": "pale_oak_log.png@rot90",
+        "+x": "pale_oak_log.png@rot90",
+        "-x": "pale_oak_log.png@rot90",
         "+z": "pale_oak_log_top.png",
         "-z": "pale_oak_log_top.png"
       }
@@ -1084,14 +1152,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "stripped_pale_oak_log.png",
+        "top": "stripped_pale_oak_log.png@rot90",
         "bottom": "stripped_pale_oak_log.png",
         "+x": "stripped_pale_oak_log_top.png",
-        "-x": "stripped_pale_oak_log_top.png"
+        "-x": "stripped_pale_oak_log_top.png",
+        "+z": "stripped_pale_oak_log.png@rot90",
+        "-z": "stripped_pale_oak_log.png@rot90"
       },
       "axis=z": {
         "top": "stripped_pale_oak_log.png",
-        "bottom": "stripped_pale_oak_log.png",
+        "bottom": "stripped_pale_oak_log.png@rot90",
+        "+x": "stripped_pale_oak_log.png@rot90",
+        "-x": "stripped_pale_oak_log.png@rot90",
         "+z": "stripped_pale_oak_log_top.png",
         "-z": "stripped_pale_oak_log_top.png"
       }
@@ -1138,14 +1210,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "poplar_log.png",
+        "top": "poplar_log.png@rot90",
         "bottom": "poplar_log.png",
         "+x": "poplar_log_top.png",
-        "-x": "poplar_log_top.png"
+        "-x": "poplar_log_top.png",
+        "+z": "poplar_log.png@rot90",
+        "-z": "poplar_log.png@rot90"
       },
       "axis=z": {
         "top": "poplar_log.png",
-        "bottom": "poplar_log.png",
+        "bottom": "poplar_log.png@rot90",
+        "+x": "poplar_log.png@rot90",
+        "-x": "poplar_log.png@rot90",
         "+z": "poplar_log_top.png",
         "-z": "poplar_log_top.png"
       }
@@ -1173,14 +1249,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "stripped_poplar_log.png",
+        "top": "stripped_poplar_log.png@rot90",
         "bottom": "stripped_poplar_log.png",
         "+x": "stripped_poplar_log_top.png",
-        "-x": "stripped_poplar_log_top.png"
+        "-x": "stripped_poplar_log_top.png",
+        "+z": "stripped_poplar_log.png@rot90",
+        "-z": "stripped_poplar_log.png@rot90"
       },
       "axis=z": {
         "top": "stripped_poplar_log.png",
-        "bottom": "stripped_poplar_log.png",
+        "bottom": "stripped_poplar_log.png@rot90",
+        "+x": "stripped_poplar_log.png@rot90",
+        "-x": "stripped_poplar_log.png@rot90",
         "+z": "stripped_poplar_log_top.png",
         "-z": "stripped_poplar_log_top.png"
       }
@@ -1227,14 +1307,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "crimson_stem.png",
+        "top": "crimson_stem.png@rot90",
         "bottom": "crimson_stem.png",
         "+x": "crimson_stem_top.png",
-        "-x": "crimson_stem_top.png"
+        "-x": "crimson_stem_top.png",
+        "+z": "crimson_stem.png@rot90",
+        "-z": "crimson_stem.png@rot90"
       },
       "axis=z": {
         "top": "crimson_stem.png",
-        "bottom": "crimson_stem.png",
+        "bottom": "crimson_stem.png@rot90",
+        "+x": "crimson_stem.png@rot90",
+        "-x": "crimson_stem.png@rot90",
         "+z": "crimson_stem_top.png",
         "-z": "crimson_stem_top.png"
       }
@@ -1262,14 +1346,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "stripped_crimson_stem.png",
+        "top": "stripped_crimson_stem.png@rot90",
         "bottom": "stripped_crimson_stem.png",
         "+x": "stripped_crimson_stem_top.png",
-        "-x": "stripped_crimson_stem_top.png"
+        "-x": "stripped_crimson_stem_top.png",
+        "+z": "stripped_crimson_stem.png@rot90",
+        "-z": "stripped_crimson_stem.png@rot90"
       },
       "axis=z": {
         "top": "stripped_crimson_stem.png",
-        "bottom": "stripped_crimson_stem.png",
+        "bottom": "stripped_crimson_stem.png@rot90",
+        "+x": "stripped_crimson_stem.png@rot90",
+        "-x": "stripped_crimson_stem.png@rot90",
         "+z": "stripped_crimson_stem_top.png",
         "-z": "stripped_crimson_stem_top.png"
       }
@@ -1297,14 +1385,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "crimson_stem.png",
+        "top": "crimson_stem.png@rot90",
         "bottom": "crimson_stem.png",
         "+x": "crimson_stem_top.png",
-        "-x": "crimson_stem_top.png"
+        "-x": "crimson_stem_top.png",
+        "+z": "crimson_stem.png@rot90",
+        "-z": "crimson_stem.png@rot90"
       },
       "axis=z": {
         "top": "crimson_stem.png",
-        "bottom": "crimson_stem.png",
+        "bottom": "crimson_stem.png@rot90",
+        "+x": "crimson_stem.png@rot90",
+        "-x": "crimson_stem.png@rot90",
         "+z": "crimson_stem_top.png",
         "-z": "crimson_stem_top.png"
       }
@@ -1332,14 +1424,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "stripped_crimson_stem.png",
+        "top": "stripped_crimson_stem.png@rot90",
         "bottom": "stripped_crimson_stem.png",
         "+x": "stripped_crimson_stem_top.png",
-        "-x": "stripped_crimson_stem_top.png"
+        "-x": "stripped_crimson_stem_top.png",
+        "+z": "stripped_crimson_stem.png@rot90",
+        "-z": "stripped_crimson_stem.png@rot90"
       },
       "axis=z": {
         "top": "stripped_crimson_stem.png",
-        "bottom": "stripped_crimson_stem.png",
+        "bottom": "stripped_crimson_stem.png@rot90",
+        "+x": "stripped_crimson_stem.png@rot90",
+        "-x": "stripped_crimson_stem.png@rot90",
         "+z": "stripped_crimson_stem_top.png",
         "-z": "stripped_crimson_stem_top.png"
       }
@@ -1386,14 +1482,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "warped_stem.png",
+        "top": "warped_stem.png@rot90",
         "bottom": "warped_stem.png",
         "+x": "warped_stem_top.png",
-        "-x": "warped_stem_top.png"
+        "-x": "warped_stem_top.png",
+        "+z": "warped_stem.png@rot90",
+        "-z": "warped_stem.png@rot90"
       },
       "axis=z": {
         "top": "warped_stem.png",
-        "bottom": "warped_stem.png",
+        "bottom": "warped_stem.png@rot90",
+        "+x": "warped_stem.png@rot90",
+        "-x": "warped_stem.png@rot90",
         "+z": "warped_stem_top.png",
         "-z": "warped_stem_top.png"
       }
@@ -1421,14 +1521,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "stripped_warped_stem.png",
+        "top": "stripped_warped_stem.png@rot90",
         "bottom": "stripped_warped_stem.png",
         "+x": "stripped_warped_stem_top.png",
-        "-x": "stripped_warped_stem_top.png"
+        "-x": "stripped_warped_stem_top.png",
+        "+z": "stripped_warped_stem.png@rot90",
+        "-z": "stripped_warped_stem.png@rot90"
       },
       "axis=z": {
         "top": "stripped_warped_stem.png",
-        "bottom": "stripped_warped_stem.png",
+        "bottom": "stripped_warped_stem.png@rot90",
+        "+x": "stripped_warped_stem.png@rot90",
+        "-x": "stripped_warped_stem.png@rot90",
         "+z": "stripped_warped_stem_top.png",
         "-z": "stripped_warped_stem_top.png"
       }
@@ -1456,14 +1560,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "warped_stem.png",
+        "top": "warped_stem.png@rot90",
         "bottom": "warped_stem.png",
         "+x": "warped_stem_top.png",
-        "-x": "warped_stem_top.png"
+        "-x": "warped_stem_top.png",
+        "+z": "warped_stem.png@rot90",
+        "-z": "warped_stem.png@rot90"
       },
       "axis=z": {
         "top": "warped_stem.png",
-        "bottom": "warped_stem.png",
+        "bottom": "warped_stem.png@rot90",
+        "+x": "warped_stem.png@rot90",
+        "-x": "warped_stem.png@rot90",
         "+z": "warped_stem_top.png",
         "-z": "warped_stem_top.png"
       }
@@ -1491,14 +1599,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "stripped_warped_stem.png",
+        "top": "stripped_warped_stem.png@rot90",
         "bottom": "stripped_warped_stem.png",
         "+x": "stripped_warped_stem_top.png",
-        "-x": "stripped_warped_stem_top.png"
+        "-x": "stripped_warped_stem_top.png",
+        "+z": "stripped_warped_stem.png@rot90",
+        "-z": "stripped_warped_stem.png@rot90"
       },
       "axis=z": {
         "top": "stripped_warped_stem.png",
-        "bottom": "stripped_warped_stem.png",
+        "bottom": "stripped_warped_stem.png@rot90",
+        "+x": "stripped_warped_stem.png@rot90",
+        "-x": "stripped_warped_stem.png@rot90",
         "+z": "stripped_warped_stem_top.png",
         "-z": "stripped_warped_stem_top.png"
       }
@@ -1545,14 +1657,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "bamboo_block.png",
+        "top": "bamboo_block.png@rot90",
         "bottom": "bamboo_block.png",
         "+x": "bamboo_block_top.png",
-        "-x": "bamboo_block_top.png"
+        "-x": "bamboo_block_top.png",
+        "+z": "bamboo_block.png@rot90",
+        "-z": "bamboo_block.png@rot90"
       },
       "axis=z": {
         "top": "bamboo_block.png",
-        "bottom": "bamboo_block.png",
+        "bottom": "bamboo_block.png@rot90",
+        "+x": "bamboo_block.png@rot90",
+        "-x": "bamboo_block.png@rot90",
         "+z": "bamboo_block_top.png",
         "-z": "bamboo_block_top.png"
       }
@@ -1580,14 +1696,18 @@
     },
     "texture_variants": {
       "axis=x": {
-        "top": "stripped_bamboo_block.png",
+        "top": "stripped_bamboo_block.png@rot90",
         "bottom": "stripped_bamboo_block.png",
         "+x": "stripped_bamboo_block_top.png",
-        "-x": "stripped_bamboo_block_top.png"
+        "-x": "stripped_bamboo_block_top.png",
+        "+z": "stripped_bamboo_block.png@rot90",
+        "-z": "stripped_bamboo_block.png@rot90"
       },
       "axis=z": {
         "top": "stripped_bamboo_block.png",
-        "bottom": "stripped_bamboo_block.png",
+        "bottom": "stripped_bamboo_block.png@rot90",
+        "+x": "stripped_bamboo_block.png@rot90",
+        "-x": "stripped_bamboo_block.png@rot90",
         "+z": "stripped_bamboo_block_top.png",
         "-z": "stripped_bamboo_block_top.png"
       }
