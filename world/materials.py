@@ -64,7 +64,12 @@ class BlockMaterials:
                 try:
                     image = Image.open(path).convert('RGBA')
                     if image.size != (TILE, TILE):
-                        image = image.resize((TILE, TILE), Image.NEAREST)
+                        # 新版部分纹理（如 16x80 的下界菌柄）纵向超出单格，
+                        # 取左上 16x16 保留清晰度，避免整体压扁
+                        image = image.crop((0, 0, min(TILE, image.width),
+                                            min(TILE, image.height)))
+                        if image.size != (TILE, TILE):
+                            image = image.resize((TILE, TILE), Image.NEAREST)
                     if block_id == 'worldbox:grass.block':
                         face = ('top' if slot == 'top'
                                 else 'bottom' if slot == 'bottom' else 'side')
