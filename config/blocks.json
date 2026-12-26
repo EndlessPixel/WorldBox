@@ -2,7 +2,11 @@
   {
     "id": "worldbox:grass.block",
     "name": "Grass",
-    "color": [92, 172, 78],
+    "color": [
+      92,
+      172,
+      78
+    ],
     "textures": {
       "top": "grass_block_top.png",
       "side": "grass_block_side.png",
@@ -12,7 +16,11 @@
   {
     "id": "worldbox:dirt.block",
     "name": "Dirt",
-    "color": [134, 96, 67],
+    "color": [
+      134,
+      96,
+      67
+    ],
     "textures": {
       "top": "dirt.png",
       "side": "dirt.png",
@@ -22,7 +30,11 @@
   {
     "id": "worldbox:coarse_dirt.block",
     "name": "Coarse Dirt",
-    "color": [150, 110, 78],
+    "color": [
+      150,
+      110,
+      78
+    ],
     "textures": {
       "top": "coarse_dirt.png",
       "side": "coarse_dirt.png",
@@ -32,97 +44,173 @@
   {
     "id": "worldbox:stone.block",
     "name": "Stone",
-    "color": [128, 128, 128]
+    "color": [
+      128,
+      128,
+      128
+    ]
   },
   {
     "id": "worldbox:stone_slab.block",
     "name": "Stone Slab",
-    "color": [128, 128, 128]
+    "color": [
+      128,
+      128,
+      128
+    ]
   },
   {
     "id": "worldbox:cobblestone.block",
     "name": "Cobblestone",
-    "color": [100, 100, 100]
+    "color": [
+      100,
+      100,
+      100
+    ]
   },
   {
     "id": "worldbox:cobblestone_slab.block",
     "name": "Cobblestone Slab",
-    "color": [100, 100, 100]
+    "color": [
+      100,
+      100,
+      100
+    ]
   },
   {
     "id": "worldbox:bricks.block",
     "name": "Bricks",
-    "color": [156, 83, 62]
+    "color": [
+      156,
+      83,
+      62
+    ]
   },
   {
     "id": "worldbox:bricks_slab.block",
     "name": "Bricks Slab",
-    "color": [156, 83, 62]
+    "color": [
+      156,
+      83,
+      62
+    ]
   },
   {
     "id": "worldbox:obsidian.block",
     "name": "Obsidian",
-    "color": [26, 22, 38]
+    "color": [
+      26,
+      22,
+      38
+    ]
   },
   {
     "id": "worldbox:bedrock.block",
     "name": "Bedrock",
-    "color": [90, 90, 90]
+    "color": [
+      90,
+      90,
+      90
+    ]
   },
   {
     "id": "worldbox:end_stone.block",
     "name": "End Stone",
-    "color": [219, 213, 161]
+    "color": [
+      219,
+      213,
+      161
+    ]
   },
   {
     "id": "worldbox:clay.block",
     "name": "Clay",
-    "color": [160, 166, 179]
+    "color": [
+      160,
+      166,
+      179
+    ]
   },
   {
     "id": "worldbox:stone_bricks.block",
     "name": "Stone Bricks",
-    "color": [122, 122, 122]
+    "color": [
+      122,
+      122,
+      122
+    ]
   },
   {
     "id": "worldbox:stone_bricks_slab.block",
     "name": "Stone Bricks Slab",
-    "color": [122, 122, 122]
+    "color": [
+      122,
+      122,
+      122
+    ]
   },
   {
     "id": "worldbox:mossy_cobblestone.block",
     "name": "Mossy Cobblestone",
-    "color": [100, 102, 90]
+    "color": [
+      100,
+      102,
+      90
+    ]
   },
   {
     "id": "worldbox:mossy_cobblestone_slab.block",
     "name": "Mossy Cobblestone Slab",
-    "color": [100, 102, 90]
+    "color": [
+      100,
+      102,
+      90
+    ]
   },
   {
     "id": "worldbox:mossy_stone_bricks.block",
     "name": "Mossy Stone Bricks",
-    "color": [120, 122, 110]
+    "color": [
+      120,
+      122,
+      110
+    ]
   },
   {
     "id": "worldbox:mossy_stone_bricks_slab.block",
     "name": "Mossy Stone Bricks Slab",
-    "color": [120, 122, 110]
+    "color": [
+      120,
+      122,
+      110
+    ]
   },
   {
     "id": "worldbox:cracked_stone_bricks.block",
     "name": "Cracked Stone Bricks",
-    "color": [122, 122, 122]
+    "color": [
+      122,
+      122,
+      122
+    ]
   },
   {
     "id": "worldbox:cracked_stone_bricks_slab.block",
     "name": "Cracked Stone Bricks Slab",
-    "color": [122, 122, 122]
+    "color": [
+      122,
+      122,
+      122
+    ]
   },
   {
     "id": "worldbox:podzol.block",
     "name": "Podzol",
-    "color": [120, 85, 55],
+    "color": [
+      120,
+      85,
+      55
+    ],
     "textures": {
       "top": "podzol_top.png",
       "side": "podzol_side.png",
@@ -132,7 +220,11 @@
   {
     "id": "worldbox:mycelium.block",
     "name": "Mycelium",
-    "color": [140, 130, 145],
+    "color": [
+      140,
+      130,
+      145
+    ],
     "textures": {
       "top": "mycelium_top.png",
       "side": "mycelium_side.png",
@@ -142,73 +234,125 @@
   {
     "id": "worldbox:netherrack.block",
     "name": "Netherrack",
-    "color": [112, 52, 44]
+    "color": [
+      112,
+      52,
+      44
+    ]
   },
   {
     "id": "worldbox:chiseled_stone_bricks.block",
     "name": "Chiseled Stone Bricks",
-    "color": [122, 122, 122]
+    "color": [
+      122,
+      122,
+      122
+    ]
   },
   {
     "id": "worldbox:deepslate_bricks.block",
     "name": "Deepslate Bricks",
-    "color": [86, 86, 92]
+    "color": [
+      86,
+      86,
+      92
+    ]
   },
   {
     "id": "worldbox:deepslate_bricks_slab.block",
     "name": "Deepslate Bricks Slab",
-    "color": [86, 86, 92],
+    "color": [
+      86,
+      86,
+      92
+    ],
     "shape": "slab"
   },
   {
     "id": "worldbox:end_stone_bricks.block",
     "name": "End Stone Bricks",
-    "color": [219, 213, 161]
+    "color": [
+      219,
+      213,
+      161
+    ]
   },
   {
     "id": "worldbox:end_stone_bricks_slab.block",
     "name": "End Stone Bricks Slab",
-    "color": [219, 213, 161],
+    "color": [
+      219,
+      213,
+      161
+    ],
     "shape": "slab"
   },
   {
     "id": "worldbox:nether_bricks.block",
     "name": "Nether Bricks",
-    "color": [72, 38, 38]
+    "color": [
+      72,
+      38,
+      38
+    ]
   },
   {
     "id": "worldbox:nether_bricks_slab.block",
     "name": "Nether Bricks Slab",
-    "color": [72, 38, 38],
+    "color": [
+      72,
+      38,
+      38
+    ],
     "shape": "slab"
   },
   {
     "id": "worldbox:oak_planks.block",
     "name": "Oak Planks",
-    "color": [162, 130, 78]
+    "color": [
+      162,
+      131,
+      79
+    ]
   },
   {
     "id": "worldbox:oak_planks_slab.block",
     "name": "Oak Planks Slab",
-    "color": [162, 130, 78],
+    "color": [
+      162,
+      131,
+      79
+    ],
     "shape": "slab"
   },
   {
     "id": "worldbox:mud.block",
     "name": "Mud",
-    "color": [112, 102, 94]
+    "color": [
+      112,
+      102,
+      94
+    ]
   },
   {
     "id": "worldbox:oak_log.block",
     "name": "Oak Log",
-    "color": [151, 121, 74],
+    "color": [
+      122,
+      96,
+      58
+    ],
     "textures": {
       "top": "oak_log_top.png",
-      "side": "oak_log.png",
-      "bottom": "oak_log_top.png"
+      "bottom": "oak_log_top.png",
+      "side": "oak_log.png"
     },
     "states": {
-      "axis": ["y", "x", "z"]
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
     },
     "texture_variants": {
       "axis=x": {
@@ -224,5 +368,1248 @@
         "-z": "oak_log_top.png"
       }
     }
+  },
+  {
+    "id": "worldbox:stripped_oak_log.block",
+    "name": "Stripped Oak Log",
+    "color": [
+      172,
+      140,
+      83
+    ],
+    "textures": {
+      "top": "stripped_oak_log_top.png",
+      "bottom": "stripped_oak_log_top.png",
+      "side": "stripped_oak_log.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "stripped_oak_log.png",
+        "bottom": "stripped_oak_log.png",
+        "+x": "stripped_oak_log_top.png",
+        "-x": "stripped_oak_log_top.png"
+      },
+      "axis=z": {
+        "top": "stripped_oak_log.png",
+        "bottom": "stripped_oak_log.png",
+        "+z": "stripped_oak_log_top.png",
+        "-z": "stripped_oak_log_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:spruce_log.block",
+    "name": "Spruce Log",
+    "color": [
+      74,
+      51,
+      26
+    ],
+    "textures": {
+      "top": "spruce_log_top.png",
+      "bottom": "spruce_log_top.png",
+      "side": "spruce_log.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "spruce_log.png",
+        "bottom": "spruce_log.png",
+        "+x": "spruce_log_top.png",
+        "-x": "spruce_log_top.png"
+      },
+      "axis=z": {
+        "top": "spruce_log.png",
+        "bottom": "spruce_log.png",
+        "+z": "spruce_log_top.png",
+        "-z": "spruce_log_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:stripped_spruce_log.block",
+    "name": "Stripped Spruce Log",
+    "color": [
+      115,
+      89,
+      51
+    ],
+    "textures": {
+      "top": "stripped_spruce_log_top.png",
+      "bottom": "stripped_spruce_log_top.png",
+      "side": "stripped_spruce_log.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "stripped_spruce_log.png",
+        "bottom": "stripped_spruce_log.png",
+        "+x": "stripped_spruce_log_top.png",
+        "-x": "stripped_spruce_log_top.png"
+      },
+      "axis=z": {
+        "top": "stripped_spruce_log.png",
+        "bottom": "stripped_spruce_log.png",
+        "+z": "stripped_spruce_log_top.png",
+        "-z": "stripped_spruce_log_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:spruce_planks.block",
+    "name": "Spruce Planks",
+    "color": [
+      115,
+      85,
+      49
+    ]
+  },
+  {
+    "id": "worldbox:spruce_planks_slab.block",
+    "name": "Spruce Planks Slab",
+    "color": [
+      115,
+      85,
+      49
+    ],
+    "shape": "slab"
+  },
+  {
+    "id": "worldbox:birch_log.block",
+    "name": "Birch Log",
+    "color": [
+      210,
+      204,
+      188
+    ],
+    "textures": {
+      "top": "birch_log_top.png",
+      "bottom": "birch_log_top.png",
+      "side": "birch_log.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "birch_log.png",
+        "bottom": "birch_log.png",
+        "+x": "birch_log_top.png",
+        "-x": "birch_log_top.png"
+      },
+      "axis=z": {
+        "top": "birch_log.png",
+        "bottom": "birch_log.png",
+        "+z": "birch_log_top.png",
+        "-z": "birch_log_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:stripped_birch_log.block",
+    "name": "Stripped Birch Log",
+    "color": [
+      195,
+      175,
+      117
+    ],
+    "textures": {
+      "top": "stripped_birch_log_top.png",
+      "bottom": "stripped_birch_log_top.png",
+      "side": "stripped_birch_log.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "stripped_birch_log.png",
+        "bottom": "stripped_birch_log.png",
+        "+x": "stripped_birch_log_top.png",
+        "-x": "stripped_birch_log_top.png"
+      },
+      "axis=z": {
+        "top": "stripped_birch_log.png",
+        "bottom": "stripped_birch_log.png",
+        "+z": "stripped_birch_log_top.png",
+        "-z": "stripped_birch_log_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:birch_planks.block",
+    "name": "Birch Planks",
+    "color": [
+      192,
+      175,
+      121
+    ]
+  },
+  {
+    "id": "worldbox:birch_planks_slab.block",
+    "name": "Birch Planks Slab",
+    "color": [
+      192,
+      175,
+      121
+    ],
+    "shape": "slab"
+  },
+  {
+    "id": "worldbox:jungle_log.block",
+    "name": "Jungle Log",
+    "color": [
+      104,
+      80,
+      39
+    ],
+    "textures": {
+      "top": "jungle_log_top.png",
+      "bottom": "jungle_log_top.png",
+      "side": "jungle_log.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "jungle_log.png",
+        "bottom": "jungle_log.png",
+        "+x": "jungle_log_top.png",
+        "-x": "jungle_log_top.png"
+      },
+      "axis=z": {
+        "top": "jungle_log.png",
+        "bottom": "jungle_log.png",
+        "+z": "jungle_log_top.png",
+        "-z": "jungle_log_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:stripped_jungle_log.block",
+    "name": "Stripped Jungle Log",
+    "color": [
+      170,
+      130,
+      84
+    ],
+    "textures": {
+      "top": "stripped_jungle_log_top.png",
+      "bottom": "stripped_jungle_log_top.png",
+      "side": "stripped_jungle_log.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "stripped_jungle_log.png",
+        "bottom": "stripped_jungle_log.png",
+        "+x": "stripped_jungle_log_top.png",
+        "-x": "stripped_jungle_log_top.png"
+      },
+      "axis=z": {
+        "top": "stripped_jungle_log.png",
+        "bottom": "stripped_jungle_log.png",
+        "+z": "stripped_jungle_log_top.png",
+        "-z": "stripped_jungle_log_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:jungle_planks.block",
+    "name": "Jungle Planks",
+    "color": [
+      160,
+      115,
+      81
+    ]
+  },
+  {
+    "id": "worldbox:jungle_planks_slab.block",
+    "name": "Jungle Planks Slab",
+    "color": [
+      160,
+      115,
+      81
+    ],
+    "shape": "slab"
+  },
+  {
+    "id": "worldbox:acacia_log.block",
+    "name": "Acacia Log",
+    "color": [
+      117,
+      95,
+      77
+    ],
+    "textures": {
+      "top": "acacia_log_top.png",
+      "bottom": "acacia_log_top.png",
+      "side": "acacia_log.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "acacia_log.png",
+        "bottom": "acacia_log.png",
+        "+x": "acacia_log_top.png",
+        "-x": "acacia_log_top.png"
+      },
+      "axis=z": {
+        "top": "acacia_log.png",
+        "bottom": "acacia_log.png",
+        "+z": "acacia_log_top.png",
+        "-z": "acacia_log_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:stripped_acacia_log.block",
+    "name": "Stripped Acacia Log",
+    "color": [
+      172,
+      92,
+      58
+    ],
+    "textures": {
+      "top": "stripped_acacia_log_top.png",
+      "bottom": "stripped_acacia_log_top.png",
+      "side": "stripped_acacia_log.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "stripped_acacia_log.png",
+        "bottom": "stripped_acacia_log.png",
+        "+x": "stripped_acacia_log_top.png",
+        "-x": "stripped_acacia_log_top.png"
+      },
+      "axis=z": {
+        "top": "stripped_acacia_log.png",
+        "bottom": "stripped_acacia_log.png",
+        "+z": "stripped_acacia_log_top.png",
+        "-z": "stripped_acacia_log_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:acacia_planks.block",
+    "name": "Acacia Planks",
+    "color": [
+      168,
+      90,
+      50
+    ]
+  },
+  {
+    "id": "worldbox:acacia_planks_slab.block",
+    "name": "Acacia Planks Slab",
+    "color": [
+      168,
+      90,
+      50
+    ],
+    "shape": "slab"
+  },
+  {
+    "id": "worldbox:dark_oak_log.block",
+    "name": "Dark Oak Log",
+    "color": [
+      62,
+      46,
+      25
+    ],
+    "textures": {
+      "top": "dark_oak_log_top.png",
+      "bottom": "dark_oak_log_top.png",
+      "side": "dark_oak_log.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "dark_oak_log.png",
+        "bottom": "dark_oak_log.png",
+        "+x": "dark_oak_log_top.png",
+        "-x": "dark_oak_log_top.png"
+      },
+      "axis=z": {
+        "top": "dark_oak_log.png",
+        "bottom": "dark_oak_log.png",
+        "+z": "dark_oak_log_top.png",
+        "-z": "dark_oak_log_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:stripped_dark_oak_log.block",
+    "name": "Stripped Dark Oak Log",
+    "color": [
+      71,
+      53,
+      32
+    ],
+    "textures": {
+      "top": "stripped_dark_oak_log_top.png",
+      "bottom": "stripped_dark_oak_log_top.png",
+      "side": "stripped_dark_oak_log.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "stripped_dark_oak_log.png",
+        "bottom": "stripped_dark_oak_log.png",
+        "+x": "stripped_dark_oak_log_top.png",
+        "-x": "stripped_dark_oak_log_top.png"
+      },
+      "axis=z": {
+        "top": "stripped_dark_oak_log.png",
+        "bottom": "stripped_dark_oak_log.png",
+        "+z": "stripped_dark_oak_log_top.png",
+        "-z": "stripped_dark_oak_log_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:dark_oak_planks.block",
+    "name": "Dark Oak Planks",
+    "color": [
+      67,
+      43,
+      20
+    ]
+  },
+  {
+    "id": "worldbox:dark_oak_planks_slab.block",
+    "name": "Dark Oak Planks Slab",
+    "color": [
+      67,
+      43,
+      20
+    ],
+    "shape": "slab"
+  },
+  {
+    "id": "worldbox:mangrove_log.block",
+    "name": "Mangrove Log",
+    "color": [
+      90,
+      62,
+      41
+    ],
+    "textures": {
+      "top": "mangrove_log_top.png",
+      "bottom": "mangrove_log_top.png",
+      "side": "mangrove_log.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "mangrove_log.png",
+        "bottom": "mangrove_log.png",
+        "+x": "mangrove_log_top.png",
+        "-x": "mangrove_log_top.png"
+      },
+      "axis=z": {
+        "top": "mangrove_log.png",
+        "bottom": "mangrove_log.png",
+        "+z": "mangrove_log_top.png",
+        "-z": "mangrove_log_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:stripped_mangrove_log.block",
+    "name": "Stripped Mangrove Log",
+    "color": [
+      117,
+      51,
+      46
+    ],
+    "textures": {
+      "top": "stripped_mangrove_log_top.png",
+      "bottom": "stripped_mangrove_log_top.png",
+      "side": "stripped_mangrove_log.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "stripped_mangrove_log.png",
+        "bottom": "stripped_mangrove_log.png",
+        "+x": "stripped_mangrove_log_top.png",
+        "-x": "stripped_mangrove_log_top.png"
+      },
+      "axis=z": {
+        "top": "stripped_mangrove_log.png",
+        "bottom": "stripped_mangrove_log.png",
+        "+z": "stripped_mangrove_log_top.png",
+        "-z": "stripped_mangrove_log_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:mangrove_planks.block",
+    "name": "Mangrove Planks",
+    "color": [
+      118,
+      54,
+      49
+    ]
+  },
+  {
+    "id": "worldbox:mangrove_planks_slab.block",
+    "name": "Mangrove Planks Slab",
+    "color": [
+      118,
+      54,
+      49
+    ],
+    "shape": "slab"
+  },
+  {
+    "id": "worldbox:cherry_log.block",
+    "name": "Cherry Log",
+    "color": [
+      94,
+      65,
+      72
+    ],
+    "textures": {
+      "top": "cherry_log_top.png",
+      "bottom": "cherry_log_top.png",
+      "side": "cherry_log.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "cherry_log.png",
+        "bottom": "cherry_log.png",
+        "+x": "cherry_log_top.png",
+        "-x": "cherry_log_top.png"
+      },
+      "axis=z": {
+        "top": "cherry_log.png",
+        "bottom": "cherry_log.png",
+        "+z": "cherry_log_top.png",
+        "-z": "cherry_log_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:stripped_cherry_log.block",
+    "name": "Stripped Cherry Log",
+    "color": [
+      217,
+      151,
+      152
+    ],
+    "textures": {
+      "top": "stripped_cherry_log_top.png",
+      "bottom": "stripped_cherry_log_top.png",
+      "side": "stripped_cherry_log.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "stripped_cherry_log.png",
+        "bottom": "stripped_cherry_log.png",
+        "+x": "stripped_cherry_log_top.png",
+        "-x": "stripped_cherry_log_top.png"
+      },
+      "axis=z": {
+        "top": "stripped_cherry_log.png",
+        "bottom": "stripped_cherry_log.png",
+        "+z": "stripped_cherry_log_top.png",
+        "-z": "stripped_cherry_log_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:cherry_planks.block",
+    "name": "Cherry Planks",
+    "color": [
+      227,
+      179,
+      173
+    ]
+  },
+  {
+    "id": "worldbox:cherry_planks_slab.block",
+    "name": "Cherry Planks Slab",
+    "color": [
+      227,
+      179,
+      173
+    ],
+    "shape": "slab"
+  },
+  {
+    "id": "worldbox:pale_oak_log.block",
+    "name": "Pale Oak Log",
+    "color": [
+      121,
+      111,
+      109
+    ],
+    "textures": {
+      "top": "pale_oak_log_top.png",
+      "bottom": "pale_oak_log_top.png",
+      "side": "pale_oak_log.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "pale_oak_log.png",
+        "bottom": "pale_oak_log.png",
+        "+x": "pale_oak_log_top.png",
+        "-x": "pale_oak_log_top.png"
+      },
+      "axis=z": {
+        "top": "pale_oak_log.png",
+        "bottom": "pale_oak_log.png",
+        "+z": "pale_oak_log_top.png",
+        "-z": "pale_oak_log_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:stripped_pale_oak_log.block",
+    "name": "Stripped Pale Oak Log",
+    "color": [
+      243,
+      235,
+      234
+    ],
+    "textures": {
+      "top": "stripped_pale_oak_log_top.png",
+      "bottom": "stripped_pale_oak_log_top.png",
+      "side": "stripped_pale_oak_log.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "stripped_pale_oak_log.png",
+        "bottom": "stripped_pale_oak_log.png",
+        "+x": "stripped_pale_oak_log_top.png",
+        "-x": "stripped_pale_oak_log_top.png"
+      },
+      "axis=z": {
+        "top": "stripped_pale_oak_log.png",
+        "bottom": "stripped_pale_oak_log.png",
+        "+z": "stripped_pale_oak_log_top.png",
+        "-z": "stripped_pale_oak_log_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:pale_oak_planks.block",
+    "name": "Pale Oak Planks",
+    "color": [
+      228,
+      218,
+      216
+    ]
+  },
+  {
+    "id": "worldbox:pale_oak_planks_slab.block",
+    "name": "Pale Oak Planks Slab",
+    "color": [
+      228,
+      218,
+      216
+    ],
+    "shape": "slab"
+  },
+  {
+    "id": "worldbox:poplar_log.block",
+    "name": "Poplar Log",
+    "color": [
+      96,
+      79,
+      63
+    ],
+    "textures": {
+      "top": "poplar_log_top.png",
+      "bottom": "poplar_log_top.png",
+      "side": "poplar_log.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "poplar_log.png",
+        "bottom": "poplar_log.png",
+        "+x": "poplar_log_top.png",
+        "-x": "poplar_log_top.png"
+      },
+      "axis=z": {
+        "top": "poplar_log.png",
+        "bottom": "poplar_log.png",
+        "+z": "poplar_log_top.png",
+        "-z": "poplar_log_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:stripped_poplar_log.block",
+    "name": "Stripped Poplar Log",
+    "color": [
+      161,
+      149,
+      137
+    ],
+    "textures": {
+      "top": "stripped_poplar_log_top.png",
+      "bottom": "stripped_poplar_log_top.png",
+      "side": "stripped_poplar_log.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "stripped_poplar_log.png",
+        "bottom": "stripped_poplar_log.png",
+        "+x": "stripped_poplar_log_top.png",
+        "-x": "stripped_poplar_log_top.png"
+      },
+      "axis=z": {
+        "top": "stripped_poplar_log.png",
+        "bottom": "stripped_poplar_log.png",
+        "+z": "stripped_poplar_log_top.png",
+        "-z": "stripped_poplar_log_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:poplar_planks.block",
+    "name": "Poplar Planks",
+    "color": [
+      150,
+      137,
+      127
+    ]
+  },
+  {
+    "id": "worldbox:poplar_planks_slab.block",
+    "name": "Poplar Planks Slab",
+    "color": [
+      150,
+      137,
+      127
+    ],
+    "shape": "slab"
+  },
+  {
+    "id": "worldbox:crimson_stem.block",
+    "name": "Crimson Stem",
+    "color": [
+      99,
+      33,
+      42
+    ],
+    "textures": {
+      "top": "crimson_stem_top.png",
+      "bottom": "crimson_stem_top.png",
+      "side": "crimson_stem.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "crimson_stem.png",
+        "bottom": "crimson_stem.png",
+        "+x": "crimson_stem_top.png",
+        "-x": "crimson_stem_top.png"
+      },
+      "axis=z": {
+        "top": "crimson_stem.png",
+        "bottom": "crimson_stem.png",
+        "+z": "crimson_stem_top.png",
+        "-z": "crimson_stem_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:stripped_crimson_stem.block",
+    "name": "Stripped Crimson Stem",
+    "color": [
+      132,
+      57,
+      88
+    ],
+    "textures": {
+      "top": "stripped_crimson_stem_top.png",
+      "bottom": "stripped_crimson_stem_top.png",
+      "side": "stripped_crimson_stem.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "stripped_crimson_stem.png",
+        "bottom": "stripped_crimson_stem.png",
+        "+x": "stripped_crimson_stem_top.png",
+        "-x": "stripped_crimson_stem_top.png"
+      },
+      "axis=z": {
+        "top": "stripped_crimson_stem.png",
+        "bottom": "stripped_crimson_stem.png",
+        "+z": "stripped_crimson_stem_top.png",
+        "-z": "stripped_crimson_stem_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:crimson_hyphae.block",
+    "name": "Crimson Hyphae",
+    "color": [
+      99,
+      33,
+      42
+    ],
+    "textures": {
+      "top": "crimson_stem_top.png",
+      "bottom": "crimson_stem_top.png",
+      "side": "crimson_stem.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "crimson_stem.png",
+        "bottom": "crimson_stem.png",
+        "+x": "crimson_stem_top.png",
+        "-x": "crimson_stem_top.png"
+      },
+      "axis=z": {
+        "top": "crimson_stem.png",
+        "bottom": "crimson_stem.png",
+        "+z": "crimson_stem_top.png",
+        "-z": "crimson_stem_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:stripped_crimson_hyphae.block",
+    "name": "Stripped Crimson Hyphae",
+    "color": [
+      132,
+      57,
+      88
+    ],
+    "textures": {
+      "top": "stripped_crimson_stem_top.png",
+      "bottom": "stripped_crimson_stem_top.png",
+      "side": "stripped_crimson_stem.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "stripped_crimson_stem.png",
+        "bottom": "stripped_crimson_stem.png",
+        "+x": "stripped_crimson_stem_top.png",
+        "-x": "stripped_crimson_stem_top.png"
+      },
+      "axis=z": {
+        "top": "stripped_crimson_stem.png",
+        "bottom": "stripped_crimson_stem.png",
+        "+z": "stripped_crimson_stem_top.png",
+        "-z": "stripped_crimson_stem_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:crimson_planks.block",
+    "name": "Crimson Planks",
+    "color": [
+      101,
+      49,
+      71
+    ]
+  },
+  {
+    "id": "worldbox:crimson_planks_slab.block",
+    "name": "Crimson Planks Slab",
+    "color": [
+      101,
+      49,
+      71
+    ],
+    "shape": "slab"
+  },
+  {
+    "id": "worldbox:warped_stem.block",
+    "name": "Warped Stem",
+    "color": [
+      56,
+      74,
+      88
+    ],
+    "textures": {
+      "top": "warped_stem_top.png",
+      "bottom": "warped_stem_top.png",
+      "side": "warped_stem.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "warped_stem.png",
+        "bottom": "warped_stem.png",
+        "+x": "warped_stem_top.png",
+        "-x": "warped_stem_top.png"
+      },
+      "axis=z": {
+        "top": "warped_stem.png",
+        "bottom": "warped_stem.png",
+        "+z": "warped_stem_top.png",
+        "-z": "warped_stem_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:stripped_warped_stem.block",
+    "name": "Stripped Warped Stem",
+    "color": [
+      56,
+      144,
+      141
+    ],
+    "textures": {
+      "top": "stripped_warped_stem_top.png",
+      "bottom": "stripped_warped_stem_top.png",
+      "side": "stripped_warped_stem.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "stripped_warped_stem.png",
+        "bottom": "stripped_warped_stem.png",
+        "+x": "stripped_warped_stem_top.png",
+        "-x": "stripped_warped_stem_top.png"
+      },
+      "axis=z": {
+        "top": "stripped_warped_stem.png",
+        "bottom": "stripped_warped_stem.png",
+        "+z": "stripped_warped_stem_top.png",
+        "-z": "stripped_warped_stem_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:warped_hyphae.block",
+    "name": "Warped Hyphae",
+    "color": [
+      56,
+      74,
+      88
+    ],
+    "textures": {
+      "top": "warped_stem_top.png",
+      "bottom": "warped_stem_top.png",
+      "side": "warped_stem.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "warped_stem.png",
+        "bottom": "warped_stem.png",
+        "+x": "warped_stem_top.png",
+        "-x": "warped_stem_top.png"
+      },
+      "axis=z": {
+        "top": "warped_stem.png",
+        "bottom": "warped_stem.png",
+        "+z": "warped_stem_top.png",
+        "-z": "warped_stem_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:stripped_warped_hyphae.block",
+    "name": "Stripped Warped Hyphae",
+    "color": [
+      56,
+      144,
+      141
+    ],
+    "textures": {
+      "top": "stripped_warped_stem_top.png",
+      "bottom": "stripped_warped_stem_top.png",
+      "side": "stripped_warped_stem.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "stripped_warped_stem.png",
+        "bottom": "stripped_warped_stem.png",
+        "+x": "stripped_warped_stem_top.png",
+        "-x": "stripped_warped_stem_top.png"
+      },
+      "axis=z": {
+        "top": "stripped_warped_stem.png",
+        "bottom": "stripped_warped_stem.png",
+        "+z": "stripped_warped_stem_top.png",
+        "-z": "stripped_warped_stem_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:warped_planks.block",
+    "name": "Warped Planks",
+    "color": [
+      43,
+      105,
+      99
+    ]
+  },
+  {
+    "id": "worldbox:warped_planks_slab.block",
+    "name": "Warped Planks Slab",
+    "color": [
+      43,
+      105,
+      99
+    ],
+    "shape": "slab"
+  },
+  {
+    "id": "worldbox:bamboo_block.block",
+    "name": "Bamboo Block",
+    "color": [
+      131,
+      143,
+      59
+    ],
+    "textures": {
+      "top": "bamboo_block_top.png",
+      "bottom": "bamboo_block_top.png",
+      "side": "bamboo_block.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "bamboo_block.png",
+        "bottom": "bamboo_block.png",
+        "+x": "bamboo_block_top.png",
+        "-x": "bamboo_block_top.png"
+      },
+      "axis=z": {
+        "top": "bamboo_block.png",
+        "bottom": "bamboo_block.png",
+        "+z": "bamboo_block_top.png",
+        "-z": "bamboo_block_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:stripped_bamboo_block.block",
+    "name": "Stripped Bamboo Block",
+    "color": [
+      188,
+      169,
+      78
+    ],
+    "textures": {
+      "top": "stripped_bamboo_block_top.png",
+      "bottom": "stripped_bamboo_block_top.png",
+      "side": "stripped_bamboo_block.png"
+    },
+    "states": {
+      "axis": [
+        "y",
+        "x",
+        "z"
+      ]
+    },
+    "texture_variants": {
+      "axis=x": {
+        "top": "stripped_bamboo_block.png",
+        "bottom": "stripped_bamboo_block.png",
+        "+x": "stripped_bamboo_block_top.png",
+        "-x": "stripped_bamboo_block_top.png"
+      },
+      "axis=z": {
+        "top": "stripped_bamboo_block.png",
+        "bottom": "stripped_bamboo_block.png",
+        "+z": "stripped_bamboo_block_top.png",
+        "-z": "stripped_bamboo_block_top.png"
+      }
+    }
+  },
+  {
+    "id": "worldbox:bamboo_planks.block",
+    "name": "Bamboo Planks",
+    "color": [
+      193,
+      173,
+      80
+    ]
+  },
+  {
+    "id": "worldbox:bamboo_planks_slab.block",
+    "name": "Bamboo Planks Slab",
+    "color": [
+      193,
+      173,
+      80
+    ],
+    "shape": "slab"
   }
 ]
