@@ -83,6 +83,10 @@ class ComponentStore:
             if not store:
                 self._stores.pop(ctype, None)
 
+    def clear(self):
+        """清空全部组件（同步服务端存档快照时用）。"""
+        self._stores.clear()
+
     # ---------- 按类型批量遍历（组件系统的主要价值） ----------
     def all(self, ctype):
         """迭代该类型的所有 (pos, data)。"""

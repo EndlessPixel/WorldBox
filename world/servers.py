@@ -1,7 +1,6 @@
 """服务器列表持久化：config/servers.json。
 
-每一项 {name, address}，按名称排序；增删都原子写回。联机功能尚未实现，
-这里只负责把"服务器列表"这个 UI 数据持久化下来（新增/删除可用）。
+每一项 {name, address}，按名称排序；增删改都原子写回。
 """
 
 import json
@@ -61,6 +60,22 @@ def add_server(name, address):
     if any(s['name'] == name for s in servers):
         return False
     servers.append({'name': name, 'address': sanitize_address(address)})
+    return _save(servers)
+
+
+def edit_server(old_name, new_name, address):
+    """编辑已有服务器的名称与地址；新名被其它服务器占用时返回 False。"""
+    old_name, new_name = sanitize_name(old_name), sanitize_name(new_name)
+    if not old_name or not new_name:
+        return False
+    servers = _load()
+    target = next((s for s in servers if s['name'] == old_name), None)
+    if target is None:
+        return False
+    if any(s['name'] == new_name for s in servers if s['name'] != old_name):
+        return False
+    target['name'] = new_name
+    target['address'] = sanitize_address(address)
     return _save(servers)
 
 

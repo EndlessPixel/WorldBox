@@ -11,10 +11,11 @@ from pathlib import Path
 
 from ursina import Sky, Vec3, application, camera, color, held_keys, mouse, time, window
 
-from . import blocks, config, i18n, keybinds, packs, saves, storage
+from . import blocks, config, i18n, keybinds, net, packs, saves, storage
 from .inputs import PhysicalKeys
 from .mapview import WorldMap
 from .materials import BlockMaterials
+from .multiplayer import Multiplayer, _pose_from_dict
 from .player import Player
 from .player_model import (SWING_DURATION, FirstPersonArms,
                            PlayerModelManager, PlayerPose)
@@ -74,6 +75,19 @@ class Game:
         self.autosave_timer = 0.0
         self._language = i18n.get_language()
         self._last_frame_time = py_time.perf_counter()
+        self._last_hotbar = list(self.ui.hotbar)
+        self._last_slot = self.ui.selected_slot
+        self._servers_refresh_timer = 0.0
+        self.remote_poses = {}
+        self.remote_hotbars = {}
+        self.multiplayer = Multiplayer(self)
+        self.ui.lan_servers = lambda: self.multiplayer.scanner.servers()
+        self.ui.on_join_address = self.join_server
+        self.ui.on_apply_lan = self.apply_lan_settings
+        self.ui.on_disconnect = self.disconnect_server
+        self.ui.on_chat_submit = self.submit_chat
+        self.ui.set_lan_values(self.multiplayer.lan_config)
+        atexit.register(self.multiplayer.close)
 
         if self.state == 'create_player':
             self.ui.show_player_creation()
@@ -99,11 +113,14 @@ class Game:
         self.player = Player(self.world, save_data)
         self.player_models = PlayerModelManager(
             local_id='local', skin=config.SETTINGS.get('skin'))
+        self.player_models.set_materials(self.world.materials)
         self.player_models.set_local(
             'local', PlayerPose.from_player(
                 self.player, skin=config.SETTINGS.get('skin'),
-                name=self.player_name))
+                name=self.player_name,
+                held_item=self.ui.hotbar[self.ui.selected_slot] or ''))
         self.first_person_arms = FirstPersonArms(config.SETTINGS.get('skin'))
+        self.first_person_arms.set_materials(self.world.materials)
         self.third_person = False
         self.first_person_arms.set_visible(True)
         self.swing_kind = ''
@@ -128,6 +145,12 @@ class Game:
     def quit_to_title(self):
         """保存并卸载世界，返回主页面。"""
         self.save()
+        self.multiplayer.close()
+        self.multiplayer.scanner.start()
+        self.remote_poses.clear()
+        self.remote_hotbars.clear()
+        self.ui.lan_hosting = False
+        self.ui.menu_disconnect.enabled = False
         if self.world is not None:
             self.world.destroy()
         if self.player_models is not None:
@@ -147,6 +170,232 @@ class Game:
         self.state = 'title'
         self.ui.show_title()
         mouse.locked = False
+
+    # ---------- 联机 ----------
+    def local_pose(self):
+        """当前本地玩家的位姿快照（也用于发往服务端）。"""
+        active_swing = (self.swing_kind
+                        if self.swing_elapsed < SWING_DURATION.get(self.swing_kind, 0)
+                        else '')
+        return PlayerPose.from_player(
+            self.player, skin=config.SETTINGS.get('skin'),
+            name=self.player_name, swing=active_swing,
+            swing_elapsed=self.swing_elapsed if active_swing else 0.0,
+            held_item=self.ui.hotbar[self.ui.selected_slot] or '')
+
+    @staticmethod
+    def spawn_point():
+        return (config.WORLD_SIZE / 2, 0.0, config.WORLD_SIZE / 2)
+
+    def join_server(self, address):
+        """从多人菜单连接服务器；失败时提示"无法连接"。"""
+        ok, err = self.multiplayer.connect(address)
+        if not ok:
+            self.ui.servers_status.text = err
+            self.ui.refresh_servers()
+        else:
+            self.ui.servers_status.text = i18n.t('servers.connecting')
+
+    def apply_lan_settings(self, values):
+        """暂停菜单开启/关闭局域网联机。"""
+        if self.multiplayer.mode == 'host':
+            self.multiplayer.stop_host()
+            self.ui.lan_hosting = False
+            return True, i18n.t('net.host_stopped')
+        try:
+            port = int(values.get('port', net.DEFAULT_PORT))
+            max_players = int(values.get('max_players', 8))
+        except (TypeError, ValueError):
+            return False, i18n.t('lan.invalid_port')
+        if not (1 <= port <= 65535):
+            return False, i18n.t('lan.invalid_port')
+        if not (1 <= max_players <= 32):
+            return False, i18n.t('lan.invalid_max')
+        motd = str(values.get('motd') or '')[:64]
+        ok, err = self.multiplayer.start_host(port, max_players, motd)
+        if not ok:
+            return False, err
+        self.ui.lan_hosting = True
+        address = f'ws://{net.local_ip()}:{port}'
+        self.notice = i18n.t('notice.lan_started')
+        self.notice_timer = 3.0
+        return True, i18n.t('net.host_started', address=address)
+
+    def disconnect_server(self):
+        """客户端断开服务器并退回主页面；主机侧关闭局域网联机。"""
+        if self.multiplayer.mode == 'client':
+            self.multiplayer.stop_client()
+            self.quit_to_title()
+            self.notice = i18n.t('net.disconnected')
+            self.notice_timer = 3.0
+        elif self.multiplayer.mode == 'host':
+            self.multiplayer.stop_host()
+            self.ui.lan_hosting = False
+            self.notice = i18n.t('net.host_stopped')
+            self.notice_timer = 3.0
+
+    def submit_chat(self, text):
+        """聊天提交：联机时走服务端，单机时本地显示。"""
+        if self.multiplayer.mode in ('host', 'client'):
+            self.multiplayer.send_chat(text)
+        else:
+            self.ui.add_chat_message(f'[{self.player_name}] {text}')
+
+    def _apply_block_edit(self, edit, from_network=False):
+        """唯一的方块变更入口：客户端只发请求，服务端校验后广播落盘。"""
+        if self.world is None:
+            return
+        if not from_network and self.multiplayer.mode == 'client':
+            self.multiplayer.send_block_edit(edit)
+            return
+        self._commit_block_edit(edit)
+        if not from_network and self.multiplayer.mode == 'host':
+            self.multiplayer._send('block_edit', edit)
+
+    def _commit_block_edit(self, edit):
+        """把一条已获授权的方块变更应用到本地世界并重建区块。"""
+        x, y, z = edit['x'], edit['y'], edit['z']
+        layer = edit['layer']
+        if edit['action'] == 'remove':
+            self.world.remove_block(x, y, z, layer=layer)
+        else:
+            self.world.add_block(x, y, z, edit['block_id'], layer=layer,
+                                 states=edit.get('states') or None)
+        self.world.record_edit(x, y, z)
+        self.world.rebuild_around(x, z)
+
+    def _apply_snapshot_blocks(self, blocks_dict):
+        """用服务端存档快照替换本地世界改动（进服与定期同步共用）。"""
+        if self.world is None or not isinstance(blocks_dict, dict):
+            return
+        for key in list(self.world.world_edits):
+            self.world.remove_block(*key)
+        self.world.world_edits.clear()
+        self.world.components.clear()
+        self.world.dirty_chunks.clear()
+        if blocks_dict:
+            save_like = {'blocks': blocks_dict}
+            self.world._apply_saved_edits(save_like)
+        self.world.build_all()
+
+    def _on_welcome(self, payload):
+        """收到服务端欢迎包：建立本地同步存档并进入世界。"""
+        cid = payload.get('client_id', '')
+        world = payload.get('world') or {}
+        host_name = 'WorldBox'
+        for player in world.get('players', []):
+            if player.get('id') == 'host':
+                host_name = player.get('name') or host_name
+                break
+        save_name = saves.sanitize_name(
+            f"联机 {host_name} {self.multiplayer.client.host}_{self.multiplayer.client.port}")
+        path = saves.save_file(save_name)
+        if not path.exists():
+            saves.create_save(save_name)
+        self.start_save(path)
+        self._apply_snapshot_blocks(world.get('blocks') or {})
+        you = payload.get('you') or {}
+        if isinstance(you.get('hotbar'), list):
+            self.ui.load_hotbar(you)
+            self.ui.refresh_hotbar()
+        self.day_time = float(world.get('day_time') or config.START_DAY_TIME) % 1.0
+        self.last_solar = -2.0
+        self.save()
+        for player in world.get('players', []):
+            if player.get('id') not in (None, 'host', cid):
+                self._on_player_join(player.get('id'), player.get('name'),
+                                     player.get('skin'),
+                                     _pose_from_dict(player.get('pose')))
+                self._on_remote_inventory(player.get('id'),
+                                          player.get('hotbar'),
+                                          player.get('selected_slot'))
+        self.ui.add_chat_message(i18n.t('net.joined', name=host_name))
+
+    def _on_world_snapshot(self, payload):
+        """定期存档同步：以服务端权威快照覆盖本地世界并落盘。"""
+        if self.world is None:
+            return
+        self._apply_snapshot_blocks(payload.get('blocks') or {})
+        if payload.get('day_time') is not None:
+            try:
+                self.day_time = float(payload['day_time']) % 1.0
+            except (TypeError, ValueError):
+                pass
+        self.save()
+
+    def _on_remote_pose(self, cid, pose_data):
+        pose = _pose_from_dict(pose_data)
+        if (pose is None or cid is None or self.player_models is None
+                or cid == self.multiplayer.client_id):
+            return
+        hotbar = self.remote_hotbars.get(cid)
+        if hotbar:
+            slot = hotbar[1]
+            pose.held_item = hotbar[0][slot] if 0 <= slot < len(hotbar[0]) else ''
+        self.remote_poses[cid] = pose
+        self.player_models.set_remote(cid, pose)
+
+    def _on_remote_inventory(self, cid, hotbar, selected_slot):
+        if (not isinstance(hotbar, list) or cid is None
+                or cid == self.multiplayer.client_id):
+            return
+        clean = [item if isinstance(item, str) and item in blocks.BLOCKS else None
+                 for item in hotbar[:config.HOTBAR_SLOTS]]
+        clean += [None] * (config.HOTBAR_SLOTS - len(clean))
+        try:
+            slot = max(0, min(config.HOTBAR_SLOTS - 1, int(selected_slot)))
+        except (TypeError, ValueError):
+            slot = 0
+        self.remote_hotbars[cid] = (clean, slot)
+        pose = self.remote_poses.get(cid)
+        if pose is not None:
+            pose.held_item = clean[slot] or ''
+            if self.player_models is not None:
+                self.player_models.set_remote(cid, pose)
+
+    def _on_player_join(self, cid, name, skin, pose):
+        if cid is None or self.player_models is None:
+            return
+        pose = pose or PlayerPose(name=str(name or 'Player'), skin=skin or 'classic')
+        self.remote_poses[cid] = pose
+        self.player_models.set_remote(cid, pose)
+        self.ui.add_chat_message(i18n.t('net.player_joined', name=pose.name))
+
+    def _on_player_leave(self, cid):
+        if cid is None:
+            return
+        pose = self.remote_poses.pop(cid, None)
+        self.remote_hotbars.pop(cid, None)
+        if self.player_models is not None:
+            self.player_models.remove(cid)
+        if pose is not None:
+            self.ui.add_chat_message(i18n.t('net.player_left', name=pose.name))
+
+    def _on_chat(self, name, text):
+        if text:
+            self.ui.add_chat_message(f'[{name}] {text}')
+
+    def _on_pose_correct(self, payload):
+        if self.player is None:
+            return
+        for key in ('x', 'y', 'z'):
+            value = payload.get(key)
+            try:
+                value = float(value)
+            except (TypeError, ValueError):
+                continue
+            if math.isfinite(value):
+                setattr(self.player.pos, key, value)
+
+    def _on_disconnected(self, reason=''):
+        if self.multiplayer.mode in ('single', 'host'):
+            return
+        was_client = self.multiplayer.mode == 'client'
+        self.multiplayer.stop_client()
+        if was_client and self.world is not None:
+            self.quit_to_title()
+            self.notice = i18n.t('net.disconnected')
+            self.notice_timer = 3.0
 
     # ---------- 存档 ----------
     def save(self):
@@ -168,6 +417,8 @@ class Game:
                                 dirty_chunks=self.world.dirty_chunks)
         if ok:
             self.world.dirty_chunks.clear()
+            if self.multiplayer.mode == 'host':
+                self.multiplayer._send('world_snapshot', self.multiplayer.snapshot())
         return ok
 
     def quit(self):
@@ -178,6 +429,10 @@ class Game:
     def _update_menus(self, just_pressed):
         """非游戏状态下的键盘导航（可选）；鼠标点击统一由 _dispatch_click 处理。"""
         ui = self.ui
+        if ui.lan_open:
+            if 'escape' in just_pressed:
+                ui.lan_back()
+            return
         if ui.settings_open:
             if 'up' in just_pressed:
                 ui.settings_index = (ui.settings_index - 1) % len(ui.settings_rows)
@@ -230,10 +485,18 @@ class Game:
                 ui.servers_add()
             if 'd' in just_pressed:
                 ui.servers_delete()
+            if 'e' in just_pressed:
+                ui.servers_edit()
+            if 'c' in just_pressed:
+                ui.servers_direct()
             if 'escape' in just_pressed:
                 ui.servers_back()
             return
-        if ui.screen in ('new_save', 'player', 'server_add'):
+        if ui.screen == 'server_add':
+            if 'escape' in just_pressed:
+                ui.server_add_cancel()
+            return
+        if ui.screen in ('new_save', 'player'):
             return
 
     # ---------- 统一鼠标分发 ----------
@@ -285,6 +548,10 @@ class Game:
             if left_click:
                 ui.settings_click(point)
             return True
+        if ui.lan_open:
+            if left_click:
+                ui.lan_click(point)
+            return True
         if ui.menu_state['open']:
             if left_click:
                 ui.menu_click(point)
@@ -326,6 +593,10 @@ class Game:
         self.world.materials = BlockMaterials()
         self.world.build_all()
         self.ui.apply_materials(self.world.materials)
+        if self.player_models is not None:
+            self.player_models.set_materials(self.world.materials)
+        if self.first_person_arms is not None:
+            self.first_person_arms.set_materials(self.world.materials)
         self.notice = i18n.t('notice.pack_switched')
         self.notice_timer = 2.0
 
@@ -387,12 +658,9 @@ class Game:
             self.swing_elapsed = 0.0
 
     def _update_third_person_camera(self, distance=4.0):
-        """第三人称相机放到玩家身后，遇方块时拉近避免穿墙。"""
+        """第三人称相机放在玩家水平后上方，避免模型挡住准星；遇墙拉近。"""
         yaw = math.radians(self.player.yaw)
-        pitch = math.radians(self.player.pitch)
-        forward = Vec3(math.sin(yaw) * math.cos(pitch), math.sin(pitch),
-                       math.cos(yaw) * math.cos(pitch))
-        back = Vec3(-forward.x, -forward.y, -forward.z)
+        back = Vec3(-math.sin(yaw), 0, -math.cos(yaw))
         eye = Vec3(self.player.pos.x,
                    self.player.pos.y + self.player.current_eye,
                    self.player.pos.z)
@@ -400,7 +668,7 @@ class Game:
         hit = self.world.raycast(eye, back, distance)
         if hit is not None:
             dist = max(0.8, min(distance, (Vec3(*hit[0]) - eye).length() - 0.3))
-        camera.position = eye + back * dist
+        camera.position = eye + back * dist + Vec3(0, 0.55, 0)
 
     # ---------- 输入 ----------
     def input(self, key):
@@ -439,6 +707,19 @@ class Game:
             if wait > 0:
                 py_time.sleep(wait)
         self._last_frame_time = py_time.perf_counter()
+
+        # --- 联机消息队列：网络线程只投队列，世界状态只在主线程消费 ---
+        self.multiplayer.poll(dt)
+        self.ui.lan_hosting = self.multiplayer.mode == 'host'
+        self.ui.menu_disconnect.enabled = self.multiplayer.mode == 'client'
+        if self.ui.screen == 'servers':
+            self._servers_refresh_timer += raw_dt
+            if self._servers_refresh_timer >= 0.5:
+                self._servers_refresh_timer = 0.0
+                if not self.ui.text_input.is_open:
+                    self.ui.refresh_servers()
+        elif self.ui.lan_open:
+            self.ui.refresh_lan()
 
         # --- 远裁剪面跟随视距：Ursina 默认 far=1000 对体素世界过远，会让深度
         # 缓冲精度不足，远处方块面互相 z-fighting 而闪烁。收紧到"视距 + 余量"
@@ -712,13 +993,12 @@ class Game:
         # --- 玩家：视角、移动、跳跃、重力、相机 ---
         self.player.update(keys, just_pressed, dt)
         self.swing_elapsed += dt
-        active_swing = (self.swing_kind
-                        if self.swing_elapsed < SWING_DURATION.get(self.swing_kind, 0)
-                        else '')
-        pose = PlayerPose.from_player(
-            self.player, skin=config.SETTINGS.get('skin'),
-            name=self.player_name, swing=active_swing,
-            swing_elapsed=self.swing_elapsed if active_swing else 0.0)
+        pose = self.local_pose()
+        if (self.ui.hotbar != self._last_hotbar
+                or self.ui.selected_slot != self._last_slot):
+            self._last_hotbar = list(self.ui.hotbar)
+            self._last_slot = self.ui.selected_slot
+            self.multiplayer.send_inventory(self.ui.hotbar, self.ui.selected_slot)
         if self.player_models is not None:
             self.player_models.set_local('local', pose)
             self.player_models.set_local_visible(self.third_person)
@@ -737,12 +1017,26 @@ class Game:
         # --- 准星射线 / 选中框 / 挖掘 / 放置 ---
         active = (not self.ui.menu_state['open'] and not self.ui.inventory_open
                   and not self.mapview.is_open)
-        ray_origin = (Vec3(self.player.pos.x,
+        if active and self.third_person:
+            # 准星从相机出发定位目标格，再由玩家眼睛朝该格做可达判定，
+            # 消除相机与眼睛的视差，保证指哪挖哪、放哪
+            cam_hit = self.world.raycast(camera.world_position, camera.forward,
+                                         config.REACH_DISTANCE + 6.0)
+            if cam_hit is None:
+                hit = None
+            else:
+                eye = Vec3(self.player.pos.x,
                            self.player.pos.y + self.player.current_eye,
                            self.player.pos.z)
-                      if self.third_person else camera.world_position)
-        hit = (self.world.raycast(ray_origin, camera.forward,
-                                  config.REACH_DISTANCE) if active else None)
+                direction = Vec3(*cam_hit[0]) + Vec3(0.5, 0.5, 0.5) - eye
+                hit = (self.world.raycast(eye, direction,
+                                          config.REACH_DISTANCE + 0.5)
+                       if direction.length() > 0.01 else None)
+        elif active:
+            hit = self.world.raycast(camera.world_position, camera.forward,
+                                     config.REACH_DISTANCE)
+        else:
+            hit = None
 
         show_selector = hit is not None
         if self.ui.selector.enabled != show_selector:
@@ -766,14 +1060,18 @@ class Game:
                     self.ui.hotbar[self.ui.selected_slot] = picked
                 self.ui.refresh_hotbar()
             if left_click and segment is not None:
-                self._trigger_swing('mine')
-                layer = 0 if segment[0] == hy else 1
                 # 只有世界最底层的基岩不可破坏；玩家自己放置的基岩可以挖掉
+                layer = 0 if segment[0] == hy else 1
                 if layer == 0 and hy == config.MIN_BLOCK_Y:
                     self.notice, self.notice_timer = i18n.t('notice.bedrock'), 1.5
-                elif self.world.remove_block(hx, hy, hz, layer=layer):
-                    self.world.record_edit(hx, hy, hz)
-                    self.world.rebuild_around(hx, hz)
+                elif (self.multiplayer.mode != 'client'
+                      or self.world.world_blocks.get((hx, hy, hz)) is not None
+                      or self.world.world_uppers.get((hx, hy, hz)) is not None):
+                    self._trigger_swing('mine')
+                    self._apply_block_edit({
+                        'x': hx, 'y': hy, 'z': hz, 'layer': layer,
+                        'action': 'remove', 'block_id': '', 'states': {},
+                    })
             if right_click and normal != (0, 0, 0):
                 block_id = self.ui.hotbar[self.ui.selected_slot]
                 tx, ty, tz, layer = self._placement_target(
@@ -783,12 +1081,12 @@ class Game:
                         and config.MIN_BLOCK_Y <= ty < config.MAX_BLOCK_Y
                         and self.world.can_place(tx, ty, tz, layer, block_id)
                         and not self.player.overlaps(tx, ty, tz, block_id, layer)):
-                    self.world.add_block(
-                        tx, ty, tz, block_id, layer=layer,
-                        states=self._placement_states(block_id, normal))
                     self._trigger_swing('place')
-                    self.world.record_edit(tx, ty, tz)
-                    self.world.rebuild_around(tx, tz)
+                    self._apply_block_edit({
+                        'x': tx, 'y': ty, 'z': tz, 'layer': layer,
+                        'action': 'set', 'block_id': block_id,
+                        'states': self._placement_states(block_id, normal) or {},
+                    })
 
         if self.ui.crosshair.enabled != active:
             self.ui.crosshair.enabled = active

@@ -76,6 +76,9 @@ DEFAULT_SETTINGS = {
     'skin': 'classic',          # 玩家模型的默认纯色皮肤
     'max_fps': 0,               # 最大帧率（0 = 不限，软件限帧）
     'vsync': True,              # 垂直同步（启动时生效，运行时切换需重启）
+    'lan_port': 19630,          # 局域网联机默认端口（ws 协议，0.0.0.0）
+    'lan_max_players': 8,       # 局域网联机最大人数
+    'lan_motd': '',             # 局域网联机 MOTD
 }
 
 # 最大帧率可选项（0 = 不限）
@@ -124,6 +127,10 @@ def load_settings():
     if settings['max_fps'] not in FPS_CHOICES:      # 归到最近的可选项
         settings['max_fps'] = min(FPS_CHOICES,
                                   key=lambda v: abs(v - settings['max_fps']))
+    settings['lan_port'] = int(_cfg_number(raw.get('lan_port'), 19630, 1, 65535))
+    settings['lan_max_players'] = int(_cfg_number(raw.get('lan_max_players'), 8, 1, 32))
+    if isinstance(raw.get('lan_motd'), str):
+        settings['lan_motd'] = raw['lan_motd'].strip()[:64]
     print('[设置] ' + ', '.join(f'{k}={v}' for k, v in settings.items()))
     return settings
 
@@ -218,6 +225,12 @@ def apply_settings(updates):
         SETTINGS['resource_pack'] = updates['resource_pack'].strip()
     if updates.get('skin') in ('classic', 'crimson', 'forest', 'ender'):
         SETTINGS['skin'] = updates['skin']
+    if 'lan_port' in updates:
+        SETTINGS['lan_port'] = int(_cfg_number(updates['lan_port'], 19630, 1, 65535))
+    if 'lan_max_players' in updates:
+        SETTINGS['lan_max_players'] = int(_cfg_number(updates['lan_max_players'], 8, 1, 32))
+    if isinstance(updates.get('lan_motd'), str):
+        SETTINGS['lan_motd'] = updates['lan_motd'].strip()[:64]
 
     AUTO_JUMP = SETTINGS['auto_jump']
     AUTO_JUMP_HEIGHT = SETTINGS['auto_jump_height']

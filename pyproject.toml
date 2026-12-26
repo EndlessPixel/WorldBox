@@ -30,6 +30,7 @@ template = "build/appimage-template"
 requires = [
     "ursina==8.3.0",
     "pillow>=10.0.0",
+    "websockets>=13.0",
 ]
 
 [tool.briefcase.app.worldbox.linux.appimage]

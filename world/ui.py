@@ -24,6 +24,7 @@ BUTTON_COLOR = color.rgba(.58, .62, .68, 1)
 UI_FRONT_Z = -20
 # 存档列表最多显示几行
 SAVES_MAX_ROWS = 8
+LAN_MAX_ROWS = 4
 # 聊天框布局（UI 坐标：x∈±0.8, y∈±0.5）
 CHAT_X = -.78            # 左侧起点
 CHAT_WIDTH = 1.2         # 蒙版宽度
@@ -156,6 +157,9 @@ class GameUI:
         self.on_play_save = lambda path: None      # 由 Game 设置：进入存档
         self.on_player_created = lambda: None      # 由 Game 设置：玩家创建完成
         self.on_quit_to_title = lambda: None       # 由 Game 设置：退出到主页面
+        self.on_join_address = lambda address: None  # 由 Game 设置：连接服务器
+        self.on_apply_lan = lambda cfg: (False, '')  # 由 Game 设置：开启/关闭局域网联机
+        self.on_disconnect = lambda: None          # 由 Game 设置：断开联机
         self.notice_callback = None   # 由 Game 设置：显示一次性提示
         self.materials = materials
         self.inventory_open = False
@@ -171,6 +175,10 @@ class GameUI:
         self.rebind_action = None
         self.rename_open = False
         self.debug_open = False
+        self.lan_open = False
+        self.lan_hosting = False
+        self.lan_keys = ('port', 'max_players', 'motd')
+        self.lan_values = {'port': '19630', 'max_players': '8', 'motd': ''}
         self.on_rename_player = lambda name: None
 
         # 快捷栏：玩家可改动；创造背包：全部方块的无限来源
@@ -195,6 +203,7 @@ class GameUI:
         self._build_saves()
         self._build_servers()
         self._build_server_add()
+        self._build_lan()
         self._build_new_save()
         self._build_player()
         self.selector = Entity(model='wireframe_cube', color=color.white,
@@ -209,7 +218,10 @@ class GameUI:
         # 服务器列表状态
         self.server_index = 0
         self.server_entries = []        # servers.list_servers() 的结果
-        self.server_add_name = ''       # 添加向导第一步暂存的名称
+        self.server_add_name = ''       # 添加/编辑向导第一步暂存的名称
+        self.server_form_mode = 'add'   # add / edit / direct
+        self.server_edit_name = ''      # 编辑时的原服务器名
+        self.server_edit_addr = ''
 
         self.refresh_hotbar()
         self.refresh_inventory()
@@ -280,6 +292,7 @@ class GameUI:
     def _build_chat(self):
         """聊天框：左下角消息记录（半透明黑底）+ 复用 TextInput 输入行。"""
         self.player_name = 'Player'
+        self.on_chat_submit = None       # 由 Game 设置：联机时走服务端广播
         self.chat_messages = []          # [(root, text, 创建时间)]
         self.chat_root = Entity(parent=camera.ui)
         self.text_input = TextInput()
@@ -340,7 +353,11 @@ class GameUI:
         所以前缀用方括号，不能用 <名字>。
         """
         text = (text if text is not None else self.text_input.text).strip()
-        if text:
+        if not text:
+            return
+        if self.on_chat_submit:
+            self.on_chat_submit(text)
+        else:
             self.add_chat_message(f'[{self.player_name}] {text}')
 
     def _build_hotbar(self):
@@ -427,28 +444,33 @@ class GameUI:
         Entity(parent=self.menu_root, model='quad', color=color.black66,
                scale=(3, 2), z=-10)
         self.menu_title = Text(parent=self.menu_root, text=i18n.t('menu.paused'),
-                               origin=(0, 0), y=.32, scale=2)
+                               origin=(0, 0), y=.36, scale=2)
         self.menu_status = Text(parent=self.menu_root, text='', origin=(0, 0),
-                                y=-.34, scale=.8)
+                                y=-.32, scale=.8)
         self.menu_hint = Text(parent=self.menu_root, text=i18n.t('menu.hint'),
-                              origin=(0, 0), y=-.44, scale=.5, color=color.gray)
+                              origin=(0, 0), y=-.42, scale=.5, color=color.gray)
 
         self.menu_labels = (i18n.t('menu.resume'), i18n.t('menu.settings'),
                             i18n.t('menu.packs'), i18n.t('menu.keybinds'),
-                            i18n.t('menu.save'), i18n.t('menu.save_quit'),
-                            i18n.t('menu.quit_to_title'))
+                            i18n.t('menu.save'), i18n.t('menu.lan'),
+                            i18n.t('menu.save_quit'), i18n.t('menu.quit_to_title'))
         self.menu_buttons = [
-            Button(parent=self.menu_root, text=label, scale=(.5, .062),
+            Button(parent=self.menu_root, text=label, scale=(.5, .056),
                    color=BUTTON_COLOR,
-                   y=.16 - i * .072, on_click=action)
+                   y=.22 - i * .062, on_click=action)
             for i, (label, action) in enumerate(zip(
                 self.menu_labels,
                 (self.close_menu, self.open_settings, self.open_packs,
-                 self.open_keybinds, self._menu_save, self._menu_quit,
-                 self._menu_quit_to_title)))
+                 self.open_keybinds, self._menu_save, self.show_lan,
+                 self._menu_quit, self._menu_quit_to_title)))
         ]
+        self.menu_disconnect = Button(
+            parent=self.menu_root, text=i18n.t('menu.disconnect'),
+            scale=(.5, .056), color=BUTTON_COLOR, y=-.214,
+            enabled=False, on_click=self._menu_disconnect)
         self.refresh_menu_highlight()
         self._bring_to_front(self.menu_root)
+        self.menu_disconnect.z = UI_FRONT_Z
 
     def _build_settings(self):
         self.settings_root = Entity(parent=camera.ui, enabled=False)
@@ -613,43 +635,59 @@ class GameUI:
         ]
         self._bring_to_front(self.saves_root)
 
-    # ---------- 服务器列表（联机功能尚未实现，仅做 UI 与增删持久化） ----------
+    # ---------- 服务器列表（已保存 + 局域网广播发现） ----------
     def _build_servers(self):
-        """服务器列表：选择 / 加入（占位）/ 添加 / 删除。"""
+        """服务器列表：加入 / 添加 / 直接连接 / 编辑 / 删除 / 返回。"""
         self.servers_root = Entity(parent=camera.ui, enabled=False)
         Entity(parent=self.servers_root, model='quad', color=color.rgba(0, 0, 0, .85),
                scale=(3, 2), z=-10)
         self.servers_title = Text(parent=self.servers_root, text=i18n.t('servers.title'),
-                                  origin=(0, 0), y=.42, scale=1.6, z=UI_FRONT_Z)
+                                  origin=(0, 0), y=.44, scale=1.5, z=UI_FRONT_Z)
         self.servers_rows = []
         for i in range(SAVES_MAX_ROWS):
-            y = .30 - i * .055
+            y = .33 - i * .05
             label = Text(parent=self.servers_root, text='', origin=(-.5, 0),
-                         x=-.72, y=y, scale=.62, z=UI_FRONT_Z)
+                         x=-.72, y=y, scale=.58, z=UI_FRONT_Z)
             self.servers_rows.append(label)
         self.servers_empty = Text(parent=self.servers_root,
                                   text=i18n.t('servers.empty'), origin=(0, 0),
-                                  y=.05, scale=.7, color=color.gray, z=UI_FRONT_Z)
+                                  y=.06, scale=.62, color=color.gray, z=UI_FRONT_Z)
+        self.servers_lan_title = Text(parent=self.servers_root,
+                                      text=i18n.t('servers.lan_title'),
+                                      origin=(-.5, 0), x=-.72, y=-.09, scale=.62,
+                                      color=color.azure, z=UI_FRONT_Z)
+        self.servers_lan_rows = []
+        for i in range(LAN_MAX_ROWS):
+            y = -.15 - i * .04
+            label = Text(parent=self.servers_root, text='', origin=(-.5, 0),
+                         x=-.72, y=y, scale=.55, z=UI_FRONT_Z)
+            self.servers_lan_rows.append(label)
+        self.servers_lan_empty = Text(parent=self.servers_root,
+                                      text=i18n.t('servers.lan_empty'),
+                                      origin=(-.5, 0), x=-.72, y=-.15, scale=.55,
+                                      color=color.gray, z=UI_FRONT_Z)
         self.servers_status = Text(parent=self.servers_root, text='', origin=(0, 0),
-                                   y=-.27, scale=.65, color=color.azure, z=UI_FRONT_Z)
+                                   y=-.33, scale=.6, color=color.azure, z=UI_FRONT_Z)
         self.servers_hint = Text(parent=self.servers_root, text=i18n.t('servers.hint'),
-                                 origin=(0, 0), y=-.33, scale=.5,
+                                 origin=(0, 0), y=-.38, scale=.45,
                                  color=color.gray, z=UI_FRONT_Z)
         buttons = (
-            (i18n.t('servers.join'), -.42, self.servers_join),
-            (i18n.t('servers.add'), -.14, self.servers_add),
-            (i18n.t('servers.delete'), .14, self.servers_delete),
-            (i18n.t('servers.back'), .42, self.servers_back),
+            (i18n.t('servers.join'), -.50, self.servers_join),
+            (i18n.t('servers.add'), -.30, self.servers_add),
+            (i18n.t('servers.direct'), -.10, self.servers_direct),
+            (i18n.t('servers.edit'), .10, self.servers_edit),
+            (i18n.t('servers.delete'), .30, self.servers_delete),
+            (i18n.t('servers.back'), .50, self.servers_back),
         )
         self.servers_buttons = [
-            Button(parent=self.servers_root, text=label, scale=(.28, .06),
-                   color=BUTTON_COLOR, x=x, y=-.42, on_click=action)
+            Button(parent=self.servers_root, text=label, scale=(.24, .06),
+                   color=BUTTON_COLOR, x=x, y=-.45, on_click=action)
             for label, x, action in buttons
         ]
         self._bring_to_front(self.servers_root)
 
     def _build_server_add(self):
-        """添加服务器：两步向导（先名称后地址），复用名称输入框。"""
+        """添加 / 编辑 / 直接连接共用的服务器表单（名称输入框复用）。"""
         self.server_add_root = Entity(parent=camera.ui, enabled=False)
         Entity(parent=self.server_add_root, model='quad',
                color=color.rgba(0, 0, 0, .85), scale=(3, 2), z=-10)
@@ -672,6 +710,38 @@ class GameUI:
                    on_click=self.server_add_cancel),
         ]
         self._bring_to_front(self.server_add_root)
+
+    def _build_lan(self):
+        """暂停菜单里的局域网联机配置页：端口、最大人数、MOTD。"""
+        self.lan_root = Entity(parent=camera.ui, enabled=False)
+        Entity(parent=self.lan_root, model='quad', color=color.rgba(0, 0, 0, .85),
+               scale=(3, 2), z=-10)
+        self.lan_title = Text(parent=self.lan_root, text=i18n.t('lan.title'),
+                              origin=(0, 0), y=.38, scale=1.6, z=UI_FRONT_Z)
+        self.lan_rows = []
+        for i, key in enumerate(self.lan_keys):
+            y = .20 - i * .09
+            label = Text(parent=self.lan_root, text=i18n.t(f'lan.{key}'),
+                         origin=(-.5, 0), x=-.62, y=y, scale=.72,
+                         color=color.gray, z=UI_FRONT_Z)
+            value = Button(parent=self.lan_root, text='', scale=(.62, .058),
+                           color=BUTTON_COLOR, x=.12, y=y,
+                           on_click=lambda k=key: self.lan_edit_field(k))
+            self.lan_rows.append((key, label, value))
+        self.lan_status = Text(parent=self.lan_root, text='', origin=(0, 0),
+                               y=-.14, scale=.65, color=color.azure, z=UI_FRONT_Z)
+        self.lan_hint = Text(parent=self.lan_root, text=i18n.t('lan.hint'),
+                             origin=(0, 0), y=-.23, scale=.48,
+                             color=color.gray, z=UI_FRONT_Z)
+        self.lan_buttons = [
+            Button(parent=self.lan_root, text=i18n.t('lan.start'),
+                   scale=(.28, .06), color=BUTTON_COLOR, x=-.25, y=-.36,
+                   on_click=self.lan_apply),
+            Button(parent=self.lan_root, text=i18n.t('lan.back'),
+                   scale=(.28, .06), color=BUTTON_COLOR, x=.25, y=-.36,
+                   on_click=self.lan_back),
+        ]
+        self._bring_to_front(self.lan_root)
 
     # ---------- 创建新世界 ----------
     def _build_new_save(self):
@@ -811,13 +881,14 @@ class GameUI:
 
     def _hide_screens(self):
         for root in (self.title_root, self.saves_root, self.servers_root,
-                     self.server_add_root, self.new_save_root,
+                     self.server_add_root, self.lan_root, self.new_save_root,
                      self.player_root, self.settings_root, self.packs_root,
                      self.keys_root, self.menu_root):
             root.enabled = False
         self.settings_open = self.packs_open = self.keys_open = False
         self.menu_state['open'] = False
         self.rename_open = False
+        self.lan_open = False
         self.player_cancel_button.enabled = False
         if self.text_input.is_open:
             self.text_input.close()
@@ -918,7 +989,7 @@ class GameUI:
     def saves_back(self):
         self.show_title()
 
-    # ---------- 服务器列表动作（联机功能尚未实现） ----------
+    # ---------- 服务器列表动作 ----------
     def show_servers(self):
         self._hide_screens()
         self._enter_menu_ui()
@@ -927,26 +998,63 @@ class GameUI:
         self.servers_status.text = ''
         self.refresh_servers()
 
-    def show_server_add(self):
+    def show_server_form(self, mode='add', name='', address=''):
+        """添加 / 编辑 / 直接连接共用的表单。"""
         self._hide_screens()
         self._enter_menu_ui()
         self.screen = 'server_add'
+        self.server_form_mode = mode
+        self.server_edit_name = name
+        self.server_edit_addr = address
+        self.server_add_name = name
         self.server_add_root.enabled = True
         self.server_add_status.text = ''
-        self.server_add_label.text = i18n.t('serveradd.name')
-        self._open_name_input(self.server_add_name_submit, self.server_add_cancel)
+        if mode == 'direct':
+            self.server_add_title.text = i18n.t('direct.title')
+            self.server_add_label.text = i18n.t('direct.prompt')
+            self.server_add_buttons[0].text = i18n.t('servers.direct')
+            self._open_name_input(self.server_direct_submit,
+                                  self.server_add_cancel, max_len=64)
+        else:
+            self.server_add_title.text = (i18n.t('serveredit.title') if mode == 'edit'
+                                          else i18n.t('serveradd.title'))
+            self.server_add_buttons[0].text = (i18n.t('serveradd.create')
+                                               if mode == 'add'
+                                               else i18n.t('servers.edit'))
+            self.server_add_label.text = i18n.t('serveradd.name')
+            self._open_name_input(self.server_add_name_submit,
+                                  self.server_add_cancel, text=name)
+
+    def show_server_add(self):
+        self.show_server_form('add')
+
+    def servers_direct(self):
+        self.show_server_form('direct')
+
+    def servers_edit(self):
+        if not self.server_entries:
+            return
+        entry = self.server_entries[self.server_index]
+        if entry.get('source') != 'saved':
+            self.servers_status.text = i18n.t('servers.only_saved')
+            return
+        self.show_server_form('edit', entry['name'], entry['address'])
 
     def refresh_servers(self):
-        self.server_entries = servers.list_servers()
+        """已保存服务器在前，局域网广播发现的服务器在后。"""
+        saved = [dict(item, source='saved') for item in servers.list_servers()]
+        lan = self.lan_servers() if hasattr(self, 'lan_servers') else []
+        self.server_entries = saved + lan
         if self.server_entries:
             self.server_index = min(self.server_index,
                                     len(self.server_entries) - 1)
         else:
             self.server_index = 0
-        self.servers_empty.enabled = not self.server_entries
+        self.servers_empty.enabled = not saved
+        self.servers_lan_empty.enabled = not lan
         for i, label in enumerate(self.servers_rows):
-            if i < len(self.server_entries):
-                entry = self.server_entries[i]
+            if i < len(saved):
+                entry = saved[i]
                 label.text = i18n.t('servers.row').format(
                     name=entry['name'], address=entry['address'])
                 label.enabled = True
@@ -954,6 +1062,18 @@ class GameUI:
                 label.text = ''
                 label.enabled = False
             label.color = color.azure if i == self.server_index else color.white
+        for i, label in enumerate(self.servers_lan_rows):
+            idx = SAVES_MAX_ROWS + i
+            if i < len(lan):
+                entry = lan[i]
+                label.text = i18n.t('servers.lan_row').format(
+                    name=entry['name'], address=entry['address'],
+                    motd=entry.get('motd', ''))
+                label.enabled = True
+            else:
+                label.text = ''
+                label.enabled = False
+            label.color = color.azure if idx == self.server_index else color.white
 
     def servers_select(self, delta):
         if not self.server_entries:
@@ -962,19 +1082,23 @@ class GameUI:
         self.refresh_servers()
 
     def servers_join(self):
-        """加入游戏：联机功能尚未实现，仅提示。"""
         if not self.server_entries:
             return
-        self.servers_status.text = i18n.t('servers.not_implemented')
+        entry = self.server_entries[self.server_index]
+        self.servers_status.text = i18n.t('servers.connecting')
+        self.on_join_address(entry['address'])
 
     def servers_add(self):
-        self.show_server_add()
+        self.show_server_form('add')
 
     def servers_delete(self):
         if not self.server_entries:
             return
-        name = self.server_entries[self.server_index]['name']
-        if servers.delete_server(name):
+        entry = self.server_entries[self.server_index]
+        if entry.get('source') != 'saved':
+            self.servers_status.text = i18n.t('servers.only_saved')
+            return
+        if servers.delete_server(entry['name']):
             self.servers_status.text = i18n.t('servers.deleted')
             self.server_index = 0
         else:
@@ -984,20 +1108,34 @@ class GameUI:
     def servers_back(self):
         self.show_title()
 
-    # ---------- 添加服务器向导 ----------
+    # ---------- 服务器表单提交 ----------
+    def server_direct_submit(self, address):
+        address = servers.sanitize_address(address)
+        if not address:
+            self.server_add_status.text = i18n.t('serveradd.addr_empty')
+            self._open_name_input(self.server_direct_submit,
+                                  self.server_add_cancel, max_len=64)
+            return
+        self.show_servers()
+        self.servers_status.text = i18n.t('servers.connecting')
+        self.on_join_address(address)
+
     def server_add_name_submit(self, name):
         name = saves.sanitize_name(name)
         if not name:
             self.server_add_status.text = i18n.t('serveradd.empty')
             self.server_add_label.text = i18n.t('serveradd.name')
             self._open_name_input(self.server_add_name_submit,
-                                  self.server_add_cancel)
+                                  self.server_add_cancel, text=name)
             return
         self.server_add_name = name
         self.server_add_label.text = i18n.t('serveradd.address')
         self.server_add_status.text = ''
         self._open_name_input(self.server_add_addr_submit,
-                              self.server_add_cancel, max_len=64)
+                              self.server_add_cancel,
+                              max_len=64,
+                              text=(self.server_edit_addr
+                                    if self.server_form_mode == 'edit' else ''))
 
     def server_add_addr_submit(self, address):
         address = servers.sanitize_address(address)
@@ -1008,17 +1146,83 @@ class GameUI:
             self._open_name_input(self.server_add_addr_submit,
                                   self.server_add_cancel, max_len=64)
             return
-        if servers.add_server(name, address):
-            self.show_servers()
-            self.servers_status.text = i18n.t('servers.added')
+        if self.server_form_mode == 'edit':
+            ok = servers.edit_server(self.server_edit_name, name, address)
+            status = 'servers.edited' if ok else 'servers.exists'
         else:
-            self.server_add_status.text = i18n.t('servers.exists')
+            ok = servers.add_server(name, address)
+            status = 'servers.added' if ok else 'servers.exists'
+        if ok:
+            self.show_servers()
+            self.servers_status.text = i18n.t(status)
+        else:
+            self.server_add_status.text = i18n.t(status)
             self.server_add_label.text = i18n.t('serveradd.name')
             self._open_name_input(self.server_add_name_submit,
-                                  self.server_add_cancel)
+                                  self.server_add_cancel, text=name)
 
     def server_add_cancel(self):
         self.show_servers()
+
+    # ---------- 局域网联机配置页 ----------
+    def set_lan_values(self, values):
+        self.lan_values = {key: str(values.get(key, self.lan_values[key]))
+                           for key in self.lan_keys}
+        self.refresh_lan()
+
+    def refresh_lan(self):
+        for key, _label, button in self.lan_rows:
+            button.text = self.lan_values.get(key, '')
+        self.lan_status.text = (
+            i18n.t('lan.status', port=self.lan_values['port'])
+            if self.lan_hosting else '')
+        self.lan_buttons[0].text = i18n.t('lan.stop' if self.lan_hosting
+                                          else 'lan.start')
+
+    def show_lan(self):
+        self._hide_screens()
+        self._enter_menu_ui()
+        self.menu_root.enabled = True
+        self.menu_state['open'] = True
+        self.lan_open = True
+        self.lan_root.enabled = True
+        self.menu_root.enabled = False
+        self.refresh_lan()
+        mouse.locked = False
+
+    def close_lan(self):
+        self.lan_open = False
+        self.lan_root.enabled = False
+        if self.text_input.is_open:
+            self.text_input.close()
+
+    def lan_back(self):
+        self.close_lan()
+        self.menu_root.enabled = True
+        self.menu_state['open'] = True
+        self.refresh_menu_highlight()
+        mouse.locked = False
+
+    def lan_edit_field(self, key):
+        max_len = {'port': 5, 'max_players': 2, 'motd': 64}.get(key, 24)
+        self._open_name_input(lambda value, k=key: self.lan_field_submit(k, value),
+                              self.refresh_lan,
+                              text=self.lan_values.get(key, ''), max_len=max_len)
+
+    def lan_field_submit(self, key, value):
+        self.lan_values[key] = str(value).strip()
+        self.refresh_lan()
+
+    def lan_apply(self):
+        ok, message = self.on_apply_lan(self.lan_values)
+        self.lan_status.text = message
+        if ok:
+            self.lan_hosting = not self.lan_hosting
+            self.refresh_lan()
+
+    def _menu_disconnect(self):
+        self.close_menu()
+        self.on_disconnect()
 
     # ---------- 创建新世界 ----------
     def new_save_create(self, name):
@@ -1332,12 +1536,19 @@ class GameUI:
         self.menu_hint.text = i18n.t('menu.hint')
         self.menu_labels = (i18n.t('menu.resume'), i18n.t('menu.settings'),
                             i18n.t('menu.packs'), i18n.t('menu.keybinds'),
-                            i18n.t('menu.save'), i18n.t('menu.save_quit'),
-                            i18n.t('menu.quit_to_title'))
+                            i18n.t('menu.save'), i18n.t('menu.lan'),
+                            i18n.t('menu.save_quit'), i18n.t('menu.quit_to_title'))
         for button, label in zip(self.menu_buttons, self.menu_labels):
             button.text = label
+        self.menu_disconnect.text = i18n.t('menu.disconnect')
         self.refresh_menu_highlight()
         self.menu_status.text = ''
+
+        self.lan_title.text = i18n.t('lan.title')
+        self.lan_hint.text = i18n.t('lan.hint')
+        for key, label, _button in self.lan_rows:
+            label.text = i18n.t(f'lan.{key}')
+        self.refresh_lan()
 
         self.packs_title.text = i18n.t('packs.title')
         self.packs_hint.text = i18n.t('packs.hint')
@@ -1384,16 +1595,24 @@ class GameUI:
         self.player_button.text = i18n.t('player.confirm')
         self.refresh_title()      # 最后刷新，保留高亮标记
 
-        # 服务器列表 / 添加服务器（联机 UI）
+        # 服务器列表 / 服务器表单（联机 UI）
         self.servers_title.text = i18n.t('servers.title')
         self.servers_hint.text = i18n.t('servers.hint')
         self.servers_empty.text = i18n.t('servers.empty')
+        self.servers_lan_title.text = i18n.t('servers.lan_title')
+        self.servers_lan_empty.text = i18n.t('servers.lan_empty')
         for button, key in zip(self.servers_buttons,
-                               ('servers.join', 'servers.add', 'servers.delete',
-                                'servers.back')):
+                               ('servers.join', 'servers.add', 'servers.direct',
+                                'servers.edit', 'servers.delete', 'servers.back')):
             button.text = i18n.t(key)
-        self.server_add_title.text = i18n.t('serveradd.title')
-        self.server_add_buttons[0].text = i18n.t('serveradd.create')
+        self.server_add_title.text = (
+            i18n.t('direct.title') if self.server_form_mode == 'direct'
+            else i18n.t('serveredit.title') if self.server_form_mode == 'edit'
+            else i18n.t('serveradd.title'))
+        self.server_add_buttons[0].text = (
+            i18n.t('servers.direct') if self.server_form_mode == 'direct'
+            else i18n.t('servers.edit') if self.server_form_mode == 'edit'
+            else i18n.t('serveradd.create'))
         self.server_add_buttons[1].text = i18n.t('serveradd.cancel')
         self.refresh_servers()
 
@@ -1467,7 +1686,7 @@ class GameUI:
     def any_screen_open(self):
         """是否有页面占着鼠标（此时不能把指针锁回游戏中心）。"""
         return (self.menu_state['open'] or self.settings_open
-                or self.packs_open or self.keys_open
+                or self.packs_open or self.keys_open or self.lan_open
                 or self.inventory_open or self.rename_open)
 
     @staticmethod
@@ -1512,12 +1731,20 @@ class GameUI:
     def servers_click(self, point):
         if point is None:
             return
-        # 行点击：选中该服务器
-        for i in range(min(len(self.server_entries), SAVES_MAX_ROWS)):
-            y = .30 - i * .055
-            if abs(point[1] - y) <= .028 and -.72 <= point[0] <= .72:
-                if self.server_index != i:
+        # 行点击：已保存服务器在前，局域网服务器在后
+        for i in range(SAVES_MAX_ROWS):
+            y = .33 - i * .05
+            if abs(point[1] - y) <= .025 and -.72 <= point[0] <= .72:
+                if i < len(self.server_entries) and self.server_index != i:
                     self.server_index = i
+                    self.refresh_servers()
+                return
+        for i in range(LAN_MAX_ROWS):
+            y = -.15 - i * .04
+            if abs(point[1] - y) <= .02 and -.72 <= point[0] <= .72:
+                idx = SAVES_MAX_ROWS + i
+                if idx < len(self.server_entries) and self.server_index != idx:
+                    self.server_index = idx
                     self.refresh_servers()
                 return
         for button in self.servers_buttons:
@@ -1530,6 +1757,20 @@ class GameUI:
             if self._hit_button(point, button):
                 button._action()
                 return
+
+    def lan_click(self, point):
+        """局域网联机设置页：点值按钮编辑字段，点底部按钮开启/关闭或返回。"""
+        if point is None:
+            return False
+        for button in self.lan_buttons:
+            if self._hit_button(point, button):
+                button._action()
+                return True
+        for key, _label, button in self.lan_rows:
+            if self._hit_button(point, button):
+                button._action()
+                return True
+        return False
 
     def player_click(self, point):
         if self._hit_button(point, self.player_button):
@@ -1563,6 +1804,10 @@ class GameUI:
 
     def menu_click(self, point):
         """暂停菜单：点按钮直接执行，并同步键盘高亮位置。"""
+        if (self.menu_disconnect.enabled
+                and self._hit_button(point, self.menu_disconnect)):
+            self.menu_disconnect._action()
+            return True
         for i, button in enumerate(self.menu_buttons):
             if self._hit_button(point, button):
                 self.menu_state['index'] = i
@@ -1844,6 +2089,10 @@ class GameUI:
         """保存并退出到主页面（由 Game 真正卸载世界）。"""
         if self.on_quit_to_title:
             self.on_quit_to_title()
+
+    def _menu_disconnect(self):
+        if self.on_disconnect:
+            self.on_disconnect()
 
     # ---------- 背包鼠标交互（类 MC 创造模式） ----------
     def handle_inventory_click(self, point, left_click, right_click=False):

@@ -78,7 +78,7 @@ SKINS = {
               (44, 32, 68), (44, 32, 68)),
 }
 SKIN_IDS = tuple(SKINS)
-SWING_DURATION = {'mine': 0.32, 'place': 0.24}   # 破坏/放置挥臂时长（秒）
+SWING_DURATION = {'mine': 0.38, 'place': 0.28}   # 破坏/放置挥臂时长（秒）
 _ATLAS_SIZE = 64
 _TEXTURES = {}
 
@@ -143,13 +143,19 @@ def _lerp_angle(current, target, t):
     return (current + ((target - current + 180.0) % 360.0 - 180.0) * t) % 360.0
 
 
+def _clone_mesh(mesh):
+    """Ursina 的 Mesh 是 NodePath：多个 Entity 共用同一实例会互相摘挂，需克隆。"""
+    return Mesh(vertices=mesh.vertices, triangles=mesh.triangles,
+                uvs=mesh.uvs, colors=mesh.colors, mode=mesh.mode)
+
+
 def _swing_curve(pose):
     """返回 (进度, 强度)；挥臂未进行或已结束时返回 None。"""
     duration = SWING_DURATION.get(pose.swing)
     if duration is None or pose.swing_elapsed < 0 or pose.swing_elapsed >= duration:
         return None
     p = pose.swing_elapsed / duration
-    return p, math.sin(p * math.pi)
+    return p, math.sin(p * math.pi) ** 0.65
 
 
 def _gait_rate(pose):
@@ -175,16 +181,17 @@ class PlayerPose:
     name: str = ''          # 供联机时显示头顶名字，当前模型暂不绘制
     swing: str = ''         # '' / 'mine' / 'place'
     swing_elapsed: float = 0.0   # 挥臂已进行秒数，本地与远端共用同一相位
+    held_item: str = ''     # 当前手持方块 id，空字符串为空手
 
     @classmethod
     def from_player(cls, player, skin='classic', name='',
-                    swing='', swing_elapsed=0.0):
+                    swing='', swing_elapsed=0.0, held_item=''):
         return cls(
             x=player.pos.x, y=player.pos.y, z=player.pos.z,
             yaw=player.yaw, pitch=player.pitch,
             crouching=player.crouching, sprinting=player.sprinting,
             speed=player.current_speed, skin=skin, name=name,
-            swing=swing, swing_elapsed=swing_elapsed,
+            swing=swing, swing_elapsed=swing_elapsed, held_item=held_item,
         )
 
 
@@ -196,6 +203,9 @@ class PlayerModel:
         self.upper = Entity(parent=self.root)
         self.parts = {}
         self.skin = None
+        self.materials = None
+        self.tint = color.white
+        self.held_item = None
 
         self._add_part('body', self.upper, (0, _LEG_TOP + _SIZES['body'][1] / 2, 0))
         self.head_pivot = Entity(parent=self.upper, y=_SHOULDER_Y)
@@ -208,6 +218,11 @@ class PlayerModel:
         self._add_part('leg_l', self.leg_l_pivot, (0, -_SIZES['leg_l'][1] / 2, 0))
         self.leg_r_pivot = Entity(parent=self.root, x=_LEG_X, y=_LEG_TOP)
         self._add_part('leg_r', self.leg_r_pivot, (0, -_SIZES['leg_r'][1] / 2, 0))
+        self.held = Entity(
+            parent=self.parts['arm_r'],
+            position=(0, -_SIZES['arm_r'][1] / 2 + 0.06, 0.10),
+            scale=(0.26, 0.26, 0.26), enabled=False,
+        )
 
         self.set_skin(skin or (pose.skin if pose else None))
         self.target = PlayerPose()
@@ -237,10 +252,39 @@ class PlayerModel:
         for entity in self.parts.values():
             entity.texture = texture
 
+    def set_materials(self, materials):
+        """关联方块材质，用于右手显示当前手持方块。"""
+        self.materials = materials
+        self._refresh_held()
+
+    def set_held_item(self, block_id):
+        """切换右手手持方块；空字符串为空手。"""
+        if block_id == self.held_item:
+            return
+        self.held_item = block_id
+        self._refresh_held()
+
+    def _refresh_held(self):
+        mesh = (self.materials.item_meshes.get(self.held_item)
+                if self.materials and self.held_item else None)
+        if mesh is None:
+            self.held.enabled = False
+            return
+        old_model = self.held.model
+        self.held.model = _clone_mesh(mesh)
+        self.held.model.setTransparency(TransparencyAttrib.M_none)
+        self.held.texture = self.materials.texture
+        self.held.color = self.tint
+        self.held.enabled = True
+        if old_model is not None:
+            old_model.removeNode()
+
     def set_tint(self, tint):
         """跟随昼夜亮度调整模型明暗（与区块 tint 一致）。"""
+        self.tint = tint
         for entity in self.parts.values():
             entity.color = tint
+        self.held.color = tint
 
     def set_visible(self, visible):
         self.root.enabled = visible
@@ -249,12 +293,14 @@ class PlayerModel:
         """接收位姿快照；immediate=True 直接对齐（本地），否则留待插值（远端）。"""
         if pose.skin != self.skin:
             self.set_skin(pose.skin)
+        if pose.held_item != self.held_item:
+            self.set_held_item(pose.held_item)
         self.target = pose
         if immediate:
             self._pos = (pose.x, pose.y, pose.z)
             self._yaw = pose.yaw
             self._pitch = pose.pitch
-            self._upper_dip = -0.38 if pose.crouching else 0.0
+            self._upper_dip = -0.45 if pose.crouching else 0.0
             self._sync_entities()
 
     def update(self, dt):
@@ -265,7 +311,7 @@ class PlayerModel:
                                                           (pose.x, pose.y, pose.z)))
         self._yaw = _lerp_angle(self._yaw, pose.yaw, t)
         self._pitch = _lerp_angle(self._pitch, pose.pitch, t)
-        dip_target = -0.38 if pose.crouching else 0.0
+        dip_target = -0.45 if pose.crouching else 0.0
         self._upper_dip += (dip_target - self._upper_dip) * min(1.0, dt * 12)
         self._gait_phase += dt * (_gait_rate(pose) + pose.speed * 0.9)
         self._sync_entities()
@@ -280,15 +326,16 @@ class PlayerModel:
         max_speed = config.SPRINT_SPEED if sprint else config.WALK_SPEED
         intensity = min(1.0, pose.speed / max_speed)
         if pose.crouching:
-            intensity *= 0.45
-        stride = 0.85 if sprint else (0.35 if pose.crouching else 0.55)
+            intensity *= 0.5
+        stride = 1.05 if sprint else (0.45 if pose.crouching else 0.78)
         leg_swing = math.sin(self._gait_phase) * stride * intensity
 
         # 走路上下起伏；疾跑与潜行身体前倾，潜行时头微微抬起保持平视
-        bob = abs(math.sin(self._gait_phase)) * (0.045 if sprint else 0.03) * intensity
+        bob = abs(math.sin(self._gait_phase)) * (0.06 if sprint else 0.04) * intensity
         self.upper.y = self._upper_dip + bob
-        self.upper.rotation_x = (-0.16 if sprint else -0.22 if pose.crouching else 0.0)
-        self.head_pivot.rotation_x = self._pitch + (0.18 if pose.crouching else 0.0)
+        self.upper.rotation_x = (-0.24 if sprint else -0.32 if pose.crouching else 0.0)
+        self.upper.rotation_y = 0.0
+        self.head_pivot.rotation_x = self._pitch + (0.25 if pose.crouching else 0.0)
 
         self.arm_l_pivot.rotation_x = leg_swing
         self.arm_r_pivot.rotation_x = -leg_swing
@@ -303,19 +350,23 @@ class PlayerModel:
             p, strength = curve
             if pose.swing == 'mine':
                 self.arm_r_pivot.rotation_x = (
-                    -1.55 * strength - 0.25 * math.sin(p * math.tau))
-                self.arm_r_pivot.rotation_z = 0.18 * strength
-                self.upper.rotation_x += -0.10 * strength
-                self.head_pivot.rotation_x += -0.08 * strength
+                    -1.95 * strength + 0.35 * math.sin(p * math.tau))
+                self.arm_r_pivot.rotation_z = 0.22 * strength
+                self.upper.rotation_x += -0.14 * strength
+                self.upper.rotation_y = 0.14 * strength
+                self.head_pivot.rotation_x += -0.10 * strength
             else:   # place：向前推，幅度比破坏小
-                self.arm_r_pivot.rotation_x = -0.95 * strength
+                self.arm_r_pivot.rotation_x = -1.25 * strength
                 self.arm_r_pivot.rotation_z = -0.12 * strength
-                self.upper.rotation_x += -0.04 * strength
+                self.upper.rotation_x += -0.07 * strength
 
     def destroy(self):
-        # Ursina 的 destroy 不递归子节点，需逐个销毁
-        for entity in list(self.root.children):
-            destroy(entity)
+        # Ursina 的 destroy 不递归子节点，需逐层销毁
+        def walk(node):
+            for child in list(node.children):
+                walk(child)
+                destroy(child)
+        walk(self.root)
         destroy(self.root)
 
 
@@ -327,12 +378,14 @@ class PlayerModelManager:
         self.local_id = local_id
         self.default_skin = skin
         self.tint = color.white
+        self.materials = None
 
     def _ensure(self, entity_id, pose):
         model = self.models.get(entity_id)
         if model is None:
             model = PlayerModel(pose, skin=pose.skin or self.default_skin)
             model.set_tint(self.tint)
+            model.set_materials(self.materials)
             self.models[entity_id] = model
         return model
 
@@ -366,6 +419,11 @@ class PlayerModelManager:
         for model in self.models.values():
             model.set_tint(tint)
 
+    def set_materials(self, materials):
+        self.materials = materials
+        for model in self.models.values():
+            model.set_materials(materials)
+
     def clear(self):
         for model in list(self.models.values()):
             model.destroy()
@@ -376,7 +434,7 @@ class PlayerModelManager:
 class FirstPersonArms:
     """本地第一人称手臂：与第三人称共用 64x64 皮肤 UV，按 pose 播放动作。"""
 
-    _REST = (0.36, -0.34, 0.72)
+    _REST = (0.34, -0.26, 0.72)
 
     def __init__(self, skin='classic'):
         self.root = Entity(parent=camera, enabled=False)
@@ -388,7 +446,15 @@ class FirstPersonArms:
         )
         self.arm.set_two_sided(True)
         self.arm.model.setTransparency(TransparencyAttrib.M_none)
+        self.held = Entity(
+            parent=self.arm,
+            position=(0, -_SIZES['arm_r'][1] / 2 + 0.04, 0.14),
+            scale=(0.24, 0.24, 0.24), enabled=False,
+        )
         self.skin = None
+        self.materials = None
+        self.tint = color.white
+        self.held_item = None
         self.set_skin(skin)
         self._gait_phase = 0.0
 
@@ -400,26 +466,55 @@ class FirstPersonArms:
         self.skin = skin_id
         self.arm.texture = _skin_texture(skin_id)
 
+    def set_materials(self, materials):
+        self.materials = materials
+        self._refresh_held()
+
+    def set_held_item(self, block_id):
+        if block_id == self.held_item:
+            return
+        self.held_item = block_id
+        self._refresh_held()
+
+    def _refresh_held(self):
+        mesh = (self.materials.item_meshes.get(self.held_item)
+                if self.materials and self.held_item else None)
+        if mesh is None:
+            self.held.enabled = False
+            return
+        old_model = self.held.model
+        self.held.model = _clone_mesh(mesh)
+        self.held.model.setTransparency(TransparencyAttrib.M_none)
+        self.held.texture = self.materials.texture
+        self.held.color = self.tint
+        self.held.enabled = True
+        if old_model is not None:
+            old_model.removeNode()
+
     def set_tint(self, tint):
+        self.tint = tint
         self.arm.color = tint
+        self.held.color = tint
 
     def set_visible(self, visible):
         self.root.enabled = visible
 
     def update(self, pose, dt):
-        """同步走路/跑步/蹲下起伏与破坏/放置挥臂。"""
+        """同步手持方块、走路/跑步/蹲下起伏与破坏/放置挥臂。"""
+        if pose.held_item != self.held_item:
+            self.set_held_item(pose.held_item)
         sprint = pose.sprinting and not pose.crouching
         intensity = min(1.0, pose.speed / (config.SPRINT_SPEED if sprint
                                            else config.WALK_SPEED))
         if pose.crouching:
-            intensity *= 0.45
+            intensity *= 0.5
         self._gait_phase += dt * (_gait_rate(pose) + pose.speed * 0.9)
 
-        bob = math.sin(self._gait_phase) * (0.07 if sprint else 0.045) * intensity
+        bob = math.sin(self._gait_phase) * (0.10 if sprint else 0.06) * intensity
         x, y, z = self._REST
-        y -= 0.05 if pose.crouching else 0.0
+        y -= 0.06 if pose.crouching else 0.0
         self.pivot.position = (x + bob * 0.4, y + abs(bob) * 0.5, z)
-        self.pivot.rotation_x = -0.35 + bob * 0.8
+        self.pivot.rotation_x = -0.45 + bob * 1.0
         self.pivot.rotation_y = 0.0
         self.pivot.rotation_z = -0.12
 
@@ -427,17 +522,19 @@ class FirstPersonArms:
         if curve is not None:
             p, strength = curve
             if pose.swing == 'mine':
-                # 抬起后向前下劈
-                self.pivot.rotation_x = -0.35 - 1.35 * strength
-                self.pivot.rotation_y = 0.35 * strength
-                self.pivot.position = (x - 0.10 * strength,
-                                       y + 0.12 * strength, z - 0.06 * strength)
+                # 抬起后向前下劈，回到身侧
+                self.pivot.rotation_x = (
+                    -0.45 - 1.75 * strength + 0.25 * math.sin(p * math.tau))
+                self.pivot.rotation_y = 0.45 * strength
+                self.pivot.position = (x - 0.14 * strength,
+                                       y + 0.16 * strength, z - 0.08 * strength)
             else:   # place：向前推
-                self.pivot.rotation_x = -0.35 - 0.80 * strength
-                self.pivot.position = (x - 0.04 * strength,
-                                       y + 0.05 * strength, z + 0.06 * strength)
+                self.pivot.rotation_x = -0.45 - 1.15 * strength
+                self.pivot.position = (x - 0.06 * strength,
+                                       y + 0.08 * strength, z + 0.08 * strength)
 
     def destroy(self):
+        destroy(self.held)
         destroy(self.arm)
         destroy(self.pivot)
         destroy(self.root)

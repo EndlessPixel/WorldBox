@@ -59,7 +59,8 @@ def main():
     for package in ('ursina', 'panda3d', 'direct'):
         cmd += ['--collect-all', package]
     for module in ('world.game', 'world.inputs', 'world.keybinds',
-                   'world.mapview', 'world.packs', 'cdn_download'):
+                   'world.mapview', 'world.packs', 'world.net',
+                   'world.multiplayer', 'cdn_download'):
         cmd += ['--hidden-import', module]
 
     # 只读的默认数据打进包里；config.py 首次启动会复制到 exe 目录（可写）
