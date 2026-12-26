@@ -136,7 +136,7 @@ class TextInput:
             '|' if self.cursor_on else ' ')
 
 SETTING_KEYS = (
-    'language', 'resource_pack', 'auto_jump', 'auto_jump_height',
+    'language', 'resource_pack', 'skin', 'auto_jump', 'auto_jump_height',
     'view_distance', 'fov', 'view_bob', 'brightness', 'max_fps', 'vsync',
 )
 # key -> (最小值, 最大值, 步进, 小数位)
@@ -458,8 +458,8 @@ class GameUI:
                                    origin=(0, 0), y=.42, scale=1.5)
 
         self.settings_rows = []
-        # 行数增加后自动压缩行距，避免超出面板
-        row_step = min(0.07, 0.60 / max(1, len(SETTING_KEYS) - 1))
+        # 行数增加后自动压缩行距，避免超出面板或与底部提示重叠
+        row_step = min(0.07, 0.56 / max(1, len(SETTING_KEYS) - 1))
         for i, key in enumerate(SETTING_KEYS):
             y = .29 - i * row_step
             label = Text(parent=self.settings_root, text=i18n.t(f'settings.{key}'),
@@ -475,14 +475,14 @@ class GameUI:
             self.settings_rows.append((key, label, value, minus, plus))
 
         self.settings_hint = Text(parent=self.settings_root, text=i18n.t('settings.hint'),
-                                  origin=(0, 0), y=-.3, scale=.5, color=color.gray)
+                                  origin=(0, 0), y=-.39, scale=.5, color=color.gray)
         self.settings_rename = Button(
             parent=self.settings_root, text=i18n.t('settings.rename'),
             scale=(.32, .065), color=BUTTON_COLOR,
-            x=-.20, y=-.42, on_click=self.open_rename)
+            x=-.20, y=-.52, on_click=self.open_rename)
         self.settings_back = Button(parent=self.settings_root, text=i18n.t('settings.back'),
                                     scale=(.32, .065), color=BUTTON_COLOR,
-                                    x=.20, y=-.42, on_click=self.close_settings)
+                                    x=.20, y=-.52, on_click=self.close_settings)
         self._bring_to_front(self.settings_root)
 
     def _build_packs(self):
@@ -1259,6 +1259,8 @@ class GameUI:
             return i18n.t('language.name')
         if key == 'resource_pack':
             return i18n.pack_name(value or packs.DEFAULT_PACK_ID)
+        if key == 'skin':
+            return i18n.t('skin.' + value)
         if key in ('auto_jump', 'vsync'):
             return i18n.t('settings.on' if value else 'settings.off')
         if key == 'max_fps':
@@ -1285,6 +1287,14 @@ class GameUI:
             index = options.index(current) if current in options else 0
             config.apply_settings(
                 {'resource_pack': options[(index + delta) % len(options)]})
+            self.refresh_settings()
+            return
+        if key == 'skin':
+            from .player_model import SKIN_IDS
+            current = config.SETTINGS.get('skin', SKIN_IDS[0])
+            index = SKIN_IDS.index(current) if current in SKIN_IDS else 0
+            config.apply_settings(
+                {'skin': SKIN_IDS[(index + delta) % len(SKIN_IDS)]})
             self.refresh_settings()
             return
         if key == 'auto_jump':

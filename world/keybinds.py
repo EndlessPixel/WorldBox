@@ -24,6 +24,7 @@ DEFAULT_BINDINGS = {
     'save': 'f5',
     'map': 'm',
     'drop': 'g',
+    'camera': 'v',
 }
 
 VALID_KEYS = (set(PhysicalKeys.KEYSYMS) | set(PhysicalKeys.ALIASES.values())

@@ -73,6 +73,7 @@ DEFAULT_SETTINGS = {
     'brightness': 1.0,          # 画面亮度（0.3 ~ 2.0）
     'language': 'zh',           # 界面语言：zh / en
     'resource_pack': '',        # 资源包 id（'' = 自带默认包 worldbox）
+    'skin': 'classic',          # 玩家模型的默认纯色皮肤
     'max_fps': 0,               # 最大帧率（0 = 不限，软件限帧）
     'vsync': True,              # 垂直同步（启动时生效，运行时切换需重启）
 }
@@ -115,6 +116,8 @@ def load_settings():
     pack = raw.get('resource_pack')
     if isinstance(pack, str):
         settings['resource_pack'] = pack.strip()
+    if raw.get('skin') in ('classic', 'crimson', 'forest', 'ender'):
+        settings['skin'] = raw['skin']
     if isinstance(raw.get('vsync'), bool):
         settings['vsync'] = raw['vsync']
     settings['max_fps'] = _cfg_number(raw.get('max_fps'), 0, 0, 1000)
@@ -213,6 +216,8 @@ def apply_settings(updates):
         SETTINGS['language'] = updates['language']
     if isinstance(updates.get('resource_pack'), str):
         SETTINGS['resource_pack'] = updates['resource_pack'].strip()
+    if updates.get('skin') in ('classic', 'crimson', 'forest', 'ender'):
+        SETTINGS['skin'] = updates['skin']
 
     AUTO_JUMP = SETTINGS['auto_jump']
     AUTO_JUMP_HEIGHT = SETTINGS['auto_jump_height']

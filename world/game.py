@@ -9,13 +9,14 @@ import math
 import time as py_time
 from pathlib import Path
 
-from ursina import Sky, application, camera, color, held_keys, mouse, time, window
+from ursina import Sky, Vec3, application, camera, color, held_keys, mouse, time, window
 
 from . import blocks, config, i18n, keybinds, packs, saves, storage
 from .inputs import PhysicalKeys
 from .mapview import WorldMap
 from .materials import BlockMaterials
 from .player import Player
+from .player_model import PlayerModel
 from .ui import GameUI
 from .voxel import VoxelWorld
 
@@ -35,7 +36,9 @@ class Game:
 
         self.world = None
         self.player = None
+        self.player_model = None
         self.mapview = None
+        self.third_person = False
         self.save_path = None
         self.save_data = None
         self.state = 'menu' if profile else 'create_player'
@@ -90,6 +93,8 @@ class Game:
 
         self.world = VoxelWorld(save_data)
         self.player = Player(self.world, save_data)
+        self.player_model = PlayerModel(config.SETTINGS.get('skin'))
+        self.third_person = False
         self.mapview = WorldMap(self.world, self.player)
         self.ui.apply_materials(self.world.materials)
         self.ui.load_hotbar(save_data)
@@ -112,11 +117,15 @@ class Game:
         self.save()
         if self.world is not None:
             self.world.destroy()
+        if self.player_model is not None:
+            self.player_model.destroy()
         if self.mapview is not None:
             self.mapview.destroy()
         self.world = None
         self.player = None
+        self.player_model = None
         self.mapview = None
+        self.third_person = False
         self.save_path = None
         self.save_data = None
         self.state = 'title'
@@ -426,6 +435,9 @@ class Game:
         active_pack = config.SETTINGS.get('resource_pack') or ''
         if active_pack != self._pack:
             self._apply_resource_pack(active_pack)
+        if (self.player_model is not None
+                and config.SETTINGS.get('skin') != self.player_model.skin):
+            self.player_model.set_skin(config.SETTINGS.get('skin'))
 
         # --- 物理按键状态（X11）；非 X11 平台回退到 Ursina 事件层 ---
         raw_keys = self.keyboard.snapshot()
@@ -501,9 +513,12 @@ class Game:
             self._update_menus(just_pressed)
             return
 
-        # --- F3：切换调试信息面板 ---
+        # --- F3：切换调试信息面板 / V：切换第一与第三人称 ---
         if 'f3' in just_pressed:
             self.ui.toggle_debug()
+        if ('v' in just_pressed and not self.ui.any_screen_open()
+                and not self.mapview.is_open):
+            self.third_person = not self.third_person
 
         # --- M 全屏地图 / ESC 逐层返回 ---
         if 'm' in just_pressed and self.mapview.is_open:
@@ -661,6 +676,9 @@ class Game:
 
         # --- 玩家：视角、移动、跳跃、重力、相机 ---
         self.player.update(keys, just_pressed, dt)
+        self.player_model.update(self.player, dt, visible=self.third_person)
+        if self.third_person:
+            self.player_model.update_camera(self.player, self.world)
         if self.player.notice:
             self.notice = self.player.notice
             self.notice_timer = 3.0
@@ -669,7 +687,11 @@ class Game:
         # --- 准星射线 / 选中框 / 挖掘 / 放置 ---
         active = (not self.ui.menu_state['open'] and not self.ui.inventory_open
                   and not self.mapview.is_open)
-        hit = (self.world.raycast(camera.world_position, camera.forward,
+        ray_origin = (Vec3(self.player.pos.x,
+                           self.player.pos.y + self.player.current_eye,
+                           self.player.pos.z)
+                      if self.third_person else camera.world_position)
+        hit = (self.world.raycast(ray_origin, camera.forward,
                                   config.REACH_DISTANCE) if active else None)
 
         show_selector = hit is not None
@@ -750,6 +772,8 @@ class Game:
                 min(1.0, (0.38 + 0.62 * daylight) * config.BRIGHTNESS),
                 min(1.0, (0.55 + 0.45 * daylight) * config.BRIGHTNESS), 1)
             self.world.set_tint(block_tint)
+            if self.player_model is not None:
+                self.player_model.set_tint(block_tint)
             if solar >= 0:      # 日出 → 白天
                 _t = min(1.0, solar * 2.5)
                 _sr, _sg, _sb = 1.0, 0.55 + 0.45 * _t, 0.40 + 0.60 * _t
