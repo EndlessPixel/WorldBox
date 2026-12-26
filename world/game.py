@@ -16,7 +16,8 @@ from .inputs import PhysicalKeys
 from .mapview import WorldMap
 from .materials import BlockMaterials
 from .player import Player
-from .player_model import PlayerModel
+from .player_model import (SWING_DURATION, FirstPersonArms,
+                           PlayerModelManager, PlayerPose)
 from .ui import GameUI
 from .voxel import VoxelWorld
 
@@ -36,9 +37,12 @@ class Game:
 
         self.world = None
         self.player = None
-        self.player_model = None
+        self.player_models = None
+        self.first_person_arms = None
         self.mapview = None
         self.third_person = False
+        self.swing_kind = ''
+        self.swing_elapsed = 0.0
         self.save_path = None
         self.save_data = None
         self.state = 'menu' if profile else 'create_player'
@@ -93,8 +97,17 @@ class Game:
 
         self.world = VoxelWorld(save_data)
         self.player = Player(self.world, save_data)
-        self.player_model = PlayerModel(config.SETTINGS.get('skin'))
+        self.player_models = PlayerModelManager(
+            local_id='local', skin=config.SETTINGS.get('skin'))
+        self.player_models.set_local(
+            'local', PlayerPose.from_player(
+                self.player, skin=config.SETTINGS.get('skin'),
+                name=self.player_name))
+        self.first_person_arms = FirstPersonArms(config.SETTINGS.get('skin'))
         self.third_person = False
+        self.first_person_arms.set_visible(True)
+        self.swing_kind = ''
+        self.swing_elapsed = 0.0
         self.mapview = WorldMap(self.world, self.player)
         self.ui.apply_materials(self.world.materials)
         self.ui.load_hotbar(save_data)
@@ -117,13 +130,16 @@ class Game:
         self.save()
         if self.world is not None:
             self.world.destroy()
-        if self.player_model is not None:
-            self.player_model.destroy()
+        if self.player_models is not None:
+            self.player_models.clear()
+        if self.first_person_arms is not None:
+            self.first_person_arms.destroy()
         if self.mapview is not None:
             self.mapview.destroy()
         self.world = None
         self.player = None
-        self.player_model = None
+        self.player_models = None
+        self.first_person_arms = None
         self.mapview = None
         self.third_person = False
         self.save_path = None
@@ -364,6 +380,28 @@ class Game:
         self.notice = i18n.t('notice.dropped')
         self.notice_timer = 1.5
 
+    def _trigger_swing(self, kind):
+        """触发破坏/放置挥臂；与远端玩家共用同一 SWING_DURATION 相位。"""
+        if kind in SWING_DURATION:
+            self.swing_kind = kind
+            self.swing_elapsed = 0.0
+
+    def _update_third_person_camera(self, distance=4.0):
+        """第三人称相机放到玩家身后，遇方块时拉近避免穿墙。"""
+        yaw = math.radians(self.player.yaw)
+        pitch = math.radians(self.player.pitch)
+        forward = Vec3(math.sin(yaw) * math.cos(pitch), math.sin(pitch),
+                       math.cos(yaw) * math.cos(pitch))
+        back = Vec3(-forward.x, -forward.y, -forward.z)
+        eye = Vec3(self.player.pos.x,
+                   self.player.pos.y + self.player.current_eye,
+                   self.player.pos.z)
+        dist = distance
+        hit = self.world.raycast(eye, back, distance)
+        if hit is not None:
+            dist = max(0.8, min(distance, (Vec3(*hit[0]) - eye).length() - 0.3))
+        camera.position = eye + back * dist
+
     # ---------- 输入 ----------
     def input(self, key):
         if key == 'scroll up':
@@ -435,9 +473,6 @@ class Game:
         active_pack = config.SETTINGS.get('resource_pack') or ''
         if active_pack != self._pack:
             self._apply_resource_pack(active_pack)
-        if (self.player_model is not None
-                and config.SETTINGS.get('skin') != self.player_model.skin):
-            self.player_model.set_skin(config.SETTINGS.get('skin'))
 
         # --- 物理按键状态（X11）；非 X11 平台回退到 Ursina 事件层 ---
         raw_keys = self.keyboard.snapshot()
@@ -676,9 +711,24 @@ class Game:
 
         # --- 玩家：视角、移动、跳跃、重力、相机 ---
         self.player.update(keys, just_pressed, dt)
-        self.player_model.update(self.player, dt, visible=self.third_person)
+        self.swing_elapsed += dt
+        active_swing = (self.swing_kind
+                        if self.swing_elapsed < SWING_DURATION.get(self.swing_kind, 0)
+                        else '')
+        pose = PlayerPose.from_player(
+            self.player, skin=config.SETTINGS.get('skin'),
+            name=self.player_name, swing=active_swing,
+            swing_elapsed=self.swing_elapsed if active_swing else 0.0)
+        if self.player_models is not None:
+            self.player_models.set_local('local', pose)
+            self.player_models.set_local_visible(self.third_person)
+            self.player_models.update(dt)
+        if self.first_person_arms is not None:
+            self.first_person_arms.set_skin(config.SETTINGS.get('skin'))
+            self.first_person_arms.set_visible(not self.third_person)
+            self.first_person_arms.update(pose, dt)
         if self.third_person:
-            self.player_model.update_camera(self.player, self.world)
+            self._update_third_person_camera()
         if self.player.notice:
             self.notice = self.player.notice
             self.notice_timer = 3.0
@@ -716,6 +766,7 @@ class Game:
                     self.ui.hotbar[self.ui.selected_slot] = picked
                 self.ui.refresh_hotbar()
             if left_click and segment is not None:
+                self._trigger_swing('mine')
                 layer = 0 if segment[0] == hy else 1
                 # 只有世界最底层的基岩不可破坏；玩家自己放置的基岩可以挖掉
                 if layer == 0 and hy == config.MIN_BLOCK_Y:
@@ -735,6 +786,7 @@ class Game:
                     self.world.add_block(
                         tx, ty, tz, block_id, layer=layer,
                         states=self._placement_states(block_id, normal))
+                    self._trigger_swing('place')
                     self.world.record_edit(tx, ty, tz)
                     self.world.rebuild_around(tx, tz)
 
@@ -772,8 +824,10 @@ class Game:
                 min(1.0, (0.38 + 0.62 * daylight) * config.BRIGHTNESS),
                 min(1.0, (0.55 + 0.45 * daylight) * config.BRIGHTNESS), 1)
             self.world.set_tint(block_tint)
-            if self.player_model is not None:
-                self.player_model.set_tint(block_tint)
+            if self.player_models is not None:
+                self.player_models.set_tint(block_tint)
+            if self.first_person_arms is not None:
+                self.first_person_arms.set_tint(block_tint)
             if solar >= 0:      # 日出 → 白天
                 _t = min(1.0, solar * 2.5)
                 _sr, _sg, _sb = 1.0, 0.55 + 0.45 * _t, 0.40 + 0.60 * _t
