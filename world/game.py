@@ -75,6 +75,7 @@ class Game:
         self.autosave_timer = 0.0
         self._language = i18n.get_language()
         self._last_frame_time = py_time.perf_counter()
+        self.window_placement = None
         self._last_hotbar = list(self.ui.hotbar)
         self._last_slot = self.ui.selected_slot
         self._servers_refresh_timer = 0.0
@@ -293,6 +294,15 @@ class Game:
         if not path.exists():
             saves.create_save(save_name)
         self.start_save(path)
+        spawn = payload.get('spawn')
+        if isinstance(spawn, (list, tuple)) and len(spawn) >= 3:
+            try:
+                self.player.pos.x = float(spawn[0])
+                self.player.pos.y = float(spawn[1])
+                self.player.pos.z = float(spawn[2])
+                camera.position = self.player.pos + Vec3(0, self.player.current_eye, 0)
+            except (TypeError, ValueError):
+                pass
         self._apply_snapshot_blocks(world.get('blocks') or {})
         you = payload.get('you') or {}
         if isinstance(you.get('hotbar'), list):
@@ -682,7 +692,11 @@ class Game:
                 self._pending_chars += ' '
             elif len(key) == 1 and key.isprintable():
                 self._pending_chars += key
-        if (key == 'left mouse down' and self.state == 'playing'
+        panda_window = application.base.win if application.base else None
+        focused = (bool(panda_window.is_active())
+                   if panda_window is not None and hasattr(panda_window, 'is_active')
+                   else True)
+        if (focused and key == 'left mouse down' and self.state == 'playing'
                 and not self.ui.menu_state['open']
                 and not self.ui.inventory_open
                 and not self.ui.settings_open
@@ -729,12 +743,19 @@ class Game:
             camera.far = need_far
             self._cam_far = need_far
 
-        # --- 任何 UI 页面打开或窗口最小化时都释放鼠标，否则锁回游戏 ---
+        # --- 窗口位置保持（双窗口联机互测时防止被 Ursina/WM 复位） ---
+        if self.window_placement is not None:
+            self.window_placement.enforce(raw_dt)
+
+        # --- 任何 UI 页面打开、窗口最小化或失焦时释放鼠标，避免双窗口抢指针 ---
         panda_window = application.base.win if application.base else None
+        focused = (bool(panda_window.is_active())
+                   if panda_window is not None and hasattr(panda_window, 'is_active')
+                   else True)
         if panda_window is not None:
             minimized = bool(panda_window.getProperties().getMinimized())
             map_open = self.mapview is not None and self.mapview.is_open
-            if minimized or self.ui.any_screen_open() or map_open:
+            if not focused or minimized or self.ui.any_screen_open() or map_open:
                 if mouse.locked:
                     mouse.locked = False
             elif (not mouse.locked and not minimized
@@ -786,6 +807,10 @@ class Game:
         middle_click = middle_down and not self.prev_middle
         right_click = right_down and not self.prev_right
         self.prev_left, self.prev_middle, self.prev_right = left_down, middle_down, right_down
+        if not focused:
+            # 物理按键是全局轮询的，后台窗口不能响应另一窗口的按键和点击
+            keys, just_pressed = set(), set()
+            left_click = middle_click = right_click = False
 
         # --- 鼠标 UI 坐标：所有页面共用一次 ---
         point = self.keyboard.pointer_ui_position()
@@ -855,6 +880,8 @@ class Game:
                 self.ui.close_packs()
             elif self.ui.settings_open:
                 self.ui.close_settings()
+            elif self.ui.lan_open:
+                self.ui.lan_back()
             elif self.ui.menu_state['open']:
                 self.ui.close_menu()
             elif self.ui.inventory_open:

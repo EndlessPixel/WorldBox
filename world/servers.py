@@ -4,6 +4,7 @@
 """
 
 import json
+import os
 
 from . import config
 from .saves import sanitize_name
@@ -37,7 +38,7 @@ def _save(servers):
     """原子写回：先写临时文件再替换，避免中途退出留下半截文件。"""
     try:
         SERVERS_FILE.parent.mkdir(parents=True, exist_ok=True)
-        tmp = SERVERS_FILE.with_name(SERVERS_FILE.name + '.tmp')
+        tmp = SERVERS_FILE.with_name(f'{SERVERS_FILE.name}.{os.getpid()}.tmp')
         with tmp.open('w', encoding='utf-8') as f:
             json.dump(servers, f, ensure_ascii=False, indent=2)
         tmp.replace(SERVERS_FILE)

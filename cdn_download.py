@@ -197,7 +197,7 @@ def download_one(url: str, dest: str, root: Path, force: bool,
         say("  ! 已存在但不是 PNG，重新下载")
 
     target.parent.mkdir(parents=True, exist_ok=True)
-    tmp = target.with_name(target.name + ".part")
+    tmp = target.with_name(f"{target.name}.{os.getpid()}.part")
     real_url = normalize_url(url)
 
     for attempt in range(1, retries + 1):

@@ -177,6 +177,17 @@ WorldBox/
 
 游戏内 **ESC → 设置** 可直接调整，改动即时生效并原子写回文件；局域网人数与 MOTD 在 **ESC → 局域网联机** 中配置。
 
+### 双窗口联机互测
+
+同一台机器启动两个实例时，程序会按进程槽位自动错开窗口位置和尺寸，避免完全重叠；也可显式指定窗口位置与大小：
+
+```bash
+python app.py --window-x 0 --window-y 0 --window-size 900,700 --lock-window-position
+python app.py --window-x 960 --window-y 0 --window-size 900,700 --lock-window-position
+```
+
+`--lock-window-position` 会在窗口管理器复位窗口时自动恢复坐标；后台未聚焦窗口不会锁鼠标、也不会响应全局物理按键。
+
 ### 按键绑定
 
 `config/keys.json` 保存 12 个动作对应的物理键名：

@@ -9,6 +9,7 @@
 """
 
 import json
+import os
 import re
 import shutil
 from pathlib import Path
@@ -80,7 +81,7 @@ def save_player(name):
         return False
     try:
         PLAYER_FILE.parent.mkdir(parents=True, exist_ok=True)
-        tmp = PLAYER_FILE.with_name(PLAYER_FILE.name + '.tmp')
+        tmp = PLAYER_FILE.with_name(f'{PLAYER_FILE.name}.{os.getpid()}.tmp')
         with tmp.open('w', encoding='utf-8') as f:
             json.dump({'name': name}, f, ensure_ascii=False, indent=2)
         tmp.replace(PLAYER_FILE)
@@ -240,11 +241,11 @@ def save_payload(path, payload, dirty_chunks=None):
                 if target.exists():
                     target.unlink()
                 continue
-            tmp = target.with_name(target.name + '.tmp')
+            tmp = target.with_name(f'{target.name}.{os.getpid()}.tmp')
             with tmp.open('w', encoding='utf-8') as f:
                 json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
             tmp.replace(target)
-        tmp = path.with_name(path.name + '.tmp')
+        tmp = path.with_name(f'{path.name}.{os.getpid()}.tmp')
         with tmp.open('w', encoding='utf-8') as f:
             json.dump(meta, f, ensure_ascii=False, indent=2)
         tmp.replace(path)

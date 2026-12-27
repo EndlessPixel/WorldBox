@@ -60,7 +60,7 @@ def main():
         cmd += ['--collect-all', package]
     for module in ('world.game', 'world.inputs', 'world.keybinds',
                    'world.mapview', 'world.packs', 'world.net',
-                   'world.multiplayer', 'cdn_download'):
+                   'world.multiplayer', 'world.window', 'cdn_download'):
         cmd += ['--hidden-import', module]
 
     # 只读的默认数据打进包里；config.py 首次启动会复制到 exe 目录（可写）

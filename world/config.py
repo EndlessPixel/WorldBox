@@ -192,7 +192,7 @@ SLOT_GAP          = 0.008   # 格子间距
 def save_settings():
     """原子写回 setting.json。"""
     try:
-        tmp = SETTINGS_FILE.with_name(SETTINGS_FILE.name + '.tmp')
+        tmp = SETTINGS_FILE.with_name(f'{SETTINGS_FILE.name}.{os.getpid()}.tmp')
         with tmp.open('w', encoding='utf-8') as f:
             json.dump(SETTINGS, f, ensure_ascii=False, indent=2)
         tmp.replace(SETTINGS_FILE)

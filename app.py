@@ -29,6 +29,7 @@ from ursina import Ursina, application, color, window
 
 from world import config
 from world.game import Game
+from world.window import setup_window
 
 # 垂直同步只能在窗口创建前通过 PRC 设置（Panda3D 运行时无法切换）
 if not config.SETTINGS.get('vsync', True):
@@ -43,6 +44,7 @@ app = Ursina()
 window.title = 'WorldBox'
 window.color = color.rgb(145, 200, 240)
 window.exit_button.enabled = False   # 右上角开发模式的 X 按钮用不上，隐藏
+window_placement = setup_window()
 
 if '--smoke' in sys.argv:
     # 打包自检：只初始化一次游戏，把结果写文件（windowed 模式没有控制台输出）
@@ -59,6 +61,7 @@ if '--smoke' in sys.argv:
     sys.exit(0 if result == 'OK' else 1)
 
 game = Game()
+game.window_placement = window_placement
 
 
 def update():

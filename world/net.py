@@ -123,15 +123,14 @@ class WsServer:
     """WebSocket 服务端：主线程投递消息，网络线程只做收发。"""
 
     def __init__(self, host='0.0.0.0', port=DEFAULT_PORT, max_players=8,
-                 motd='', on_connect=None, on_disconnect=None):
+                 motd=''):
         self.host = host
         self.port = port
         self.max_players = max_players
         self.motd = motd
-        self.on_connect = on_connect
-        self.on_disconnect = on_disconnect
         self.inbound = queue.Queue()
         self.clients = {}              # client_id -> WebSocket
+        self._clients_lock = threading.RLock()
         self._ids = {}
         self._next_id = 0
         self._loop = None
@@ -177,10 +176,9 @@ class WsServer:
     async def _handler(self, conn):
         self._next_id += 1
         cid = f'c{self._next_id}'
-        self.clients[cid] = conn
-        self._ids[conn] = cid
-        if self.on_connect:
-            self.on_connect(cid)
+        with self._clients_lock:
+            self.clients[cid] = conn
+            self._ids[conn] = cid
         try:
             async for raw in conn:
                 msg = decode(raw)
@@ -189,11 +187,12 @@ class WsServer:
         except Exception:
             pass
         finally:
-            self.clients.pop(cid, None)
-            self._ids.pop(conn, None)
-            if self.on_disconnect:
-                self.on_disconnect(cid)
-            self.inbound.put((cid, {'t': DISCONNECT, 'p': {}, 'seq': 0, 'v': PROTOCOL_VERSION}))
+            with self._clients_lock:
+                self.clients.pop(cid, None)
+                self._ids.pop(conn, None)
+            # 断线事件只投队列，由 Game.update 在主线程消费，避免跨线程改场景
+            self.inbound.put((cid, {'t': DISCONNECT, 'p': {}, 'seq': 0,
+                                    'v': PROTOCOL_VERSION}))
 
     def _schedule(self, coro):
         loop = self._loop
@@ -205,7 +204,8 @@ class WsServer:
             pass
 
     def send(self, client_id, msg):
-        conn = self.clients.get(client_id)
+        with self._clients_lock:
+            conn = self.clients.get(client_id)
         if conn is None:
             return False
         self._schedule(conn.send(encode(msg)))
@@ -213,13 +213,14 @@ class WsServer:
 
     def broadcast(self, msg, exclude=None):
         data = encode(msg)
-        for cid, conn in list(self.clients.items()):
-            if cid == exclude:
-                continue
+        with self._clients_lock:
+            targets = [conn for cid, conn in self.clients.items() if cid != exclude]
+        for conn in targets:
             self._schedule(conn.send(data))
 
     def close_client(self, client_id, reason=''):
-        conn = self.clients.get(client_id)
+        with self._clients_lock:
+            conn = self.clients.get(client_id)
         if conn is not None:
             self._schedule(conn.close(code=1000, reason=reason))
             return True
@@ -229,7 +230,9 @@ class WsServer:
         if self._stopped():
             return
         self._stopping.set()
-        for conn in list(self.clients.values()):
+        with self._clients_lock:
+            targets = list(self.clients.values())
+        for conn in targets:
             self._schedule(conn.close(code=1000))
         if self._server is not None:
             self._server.close()
@@ -252,6 +255,7 @@ class WsClient:
         self._loop = None
         self._thread = None
         self._conn = None
+        self._conn_lock = threading.RLock()
         self._ready = threading.Event()
         self._error = ''
         self._closed = threading.Event()
@@ -265,9 +269,11 @@ class WsClient:
 
     async def _open(self):
         uri = f'ws://{self.host}:{self.port}/'
-        self._conn = await ws_client.connect(
+        conn = await ws_client.connect(
             uri, open_timeout=self.timeout, max_size=MAX_MESSAGE_BYTES,
             ping_interval=20, ping_timeout=20, proxy=None)
+        with self._conn_lock:
+            self._conn = conn
         self._ready.set()
 
     def _run(self):
@@ -303,7 +309,8 @@ class WsClient:
             pass
 
     def send(self, msg):
-        loop, conn = self._loop, self._conn
+        with self._conn_lock:
+            loop, conn = self._loop, self._conn
         if loop is None or conn is None or loop.is_closed():
             return False
         try:

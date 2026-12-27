@@ -1999,6 +1999,7 @@ class GameUI:
         mouse.locked = False
 
     def close_menu(self):
+        self.close_lan()
         self.settings_open = False
         self.settings_root.enabled = False
         self.packs_open = False

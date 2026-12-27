@@ -8,6 +8,7 @@
 import collections
 import math
 import queue
+import threading
 import time as py_time
 
 from . import blocks, config, i18n, net
@@ -72,6 +73,7 @@ class Multiplayer:
         self.client_id = None
         self.seq = net.MessageSeq()
         self.clients = {}          # cid -> {'name','skin','pose','hotbar','selected_slot','seq','edits','chats'}
+        self._clients_lock = threading.RLock()
         self.lan_config = {
             'port': config.SETTINGS.get('lan_port', net.DEFAULT_PORT),
             'max_players': config.SETTINGS.get('lan_max_players', 8),
@@ -101,10 +103,8 @@ class Multiplayer:
         config.apply_settings({'lan_port': port, 'lan_max_players': max_players,
                                'lan_motd': motd})
         self.clients.clear()
-        server = net.WsServer(
-            '0.0.0.0', port, max_players=max_players, motd=motd,
-            on_disconnect=self._on_server_disconnect,
-        )
+        server = net.WsServer('0.0.0.0', port, max_players=max_players,
+                              motd=motd)
         ok, err = server.start()
         if not ok:
             return False, i18n.t('net.host_failed')
@@ -124,9 +124,11 @@ class Multiplayer:
             self.server.stop()
             self.server = None
         if had:
-            for cid in list(self.clients):
+            with self._clients_lock:
+                cids = list(self.clients)
+                self.clients.clear()
+            for cid in cids:
                 self.game._on_player_leave(cid)
-            self.clients.clear()
             self.mode = 'single'
 
     def connect(self, address):
@@ -157,13 +159,17 @@ class Multiplayer:
         if self.mode in ('connecting', 'client'):
             self.mode = 'single'
 
+    def client_count(self):
+        with self._clients_lock:
+            return len(self.clients)
+
     def beacon_info(self):
         name = f"{self.game.player_name} 的世界"
         return {
             'name': name,
             'motd': self.lan_config['motd'] or name,
             'max_players': self.lan_config['max_players'],
-            'players': 1 + len(self.clients) if self.mode == 'host' else 1,
+            'players': 1 + self.client_count() if self.mode == 'host' else 1,
         }
 
     def _send(self, msg_type, payload=None, exclude=None):
@@ -288,6 +294,7 @@ class Multiplayer:
                 'client_id': cid,
                 'motd': self.lan_config['motd'],
                 'max_players': self.lan_config['max_players'],
+                'spawn': list(spawn),
                 'world': self.snapshot(),
                 'you': {'hotbar': list(self.game.ui.hotbar),
                         'selected_slot': self.game.ui.selected_slot},
@@ -331,6 +338,8 @@ class Multiplayer:
         held = player['hotbar'][player['selected_slot']] if player['selected_slot'] < len(player['hotbar']) else None
         pose.held_item = held or ''
         player['pose'] = pose
+        # 房主端的远端玩家模型也走同一份已校验位姿，避免只广播给客户端而自己看不到移动
+        self.game._on_remote_pose(cid, self._pose_dict(pose))
         self._send('pose', {'id': cid, 'pose': self._pose_dict(pose)})
 
     def _host_inventory(self, cid, player, payload):
@@ -477,9 +486,10 @@ class Multiplayer:
         }
 
     def _on_server_disconnect(self, cid):
-        if cid not in self.clients:
+        with self._clients_lock:
+            info = self.clients.pop(cid, None)
+        if info is None:
             return
-        info = self.clients.pop(cid)
         self._send('player_leave', {'id': cid, 'name': info['name']})
         self.game._on_player_leave(cid)
 
