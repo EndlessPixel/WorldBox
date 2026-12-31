@@ -40,8 +40,7 @@ if not config.SETTINGS.get('vsync', True):
 # Ursina 才能递归找到 assets/fonts 里的中文字体
 application.asset_folder = config.ROOT_DIR
 
-app = Ursina()
-window.title = 'WorldBox'
+app = Ursina(title='WorldBox')
 window.color = color.rgb(145, 200, 240)
 window.exit_button.enabled = False   # 右上角开发模式的 X 按钮用不上，隐藏
 window_placement = setup_window()

@@ -187,9 +187,17 @@ def setup_window(argv=None):
 
     placement = WindowPlacement(x, y, lock=opts['lock'])
     placement.apply()
-    # Ursina 的 request_properties 是异步的，稍后再补一次以抵消 center_on_screen
+    # 立即同步一次 UI 相机镜头：Ursina 把 ui_lens 的 film size 放在
+    # aspectRatioChanged 事件里更新，若窗口尺寸未变或事件尚未触发，film
+    # size 会停留在默认的 (1, 1)，导致整个 UI 被放大 20 倍。
+    try:
+        window.update_aspect_ratio()
+    except Exception:
+        pass
+    # Ursina 的 request_properties 是异步的，稍后再补一次以抵消 center_on_screen。
+    # 注意：不能用 accept('aspectRatioChanged', ...)，Panda3D 会替换 Ursina
+    # 已注册的 update_aspect_ratio 处理器，导致 UI 镜头永远不更新。
     if application.base is not None:
         application.base.doMethodLater(0.25, lambda _task: placement.apply(),
                                        'worldbox_window_position')
-        application.base.accept('aspectRatioChanged', placement.apply)
     return placement
