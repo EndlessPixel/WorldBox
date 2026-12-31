@@ -19,7 +19,26 @@ if config.CJK_FONT:
     Text.default_font = config.CJK_FONT
 
 # 菜单/设置按钮统一用较亮的颜色，默认按钮色太暗看不清
-BUTTON_COLOR = color.rgba(.58, .62, .68, 1)
+BUTTON_COLOR = color.rgba(.42, .45, .50, 1)
+# 语义化配色（MC 风格低饱和底色）：选中/悬停用蓝色，主操作用绿色，危险操作用红色
+BUTTON_SELECTED = color.rgba(.34, .56, .82, 1)
+BUTTON_PRIMARY = color.rgba(.28, .52, .34, 1)
+BUTTON_PRIMARY_SELECTED = color.rgba(.36, .68, .45, 1)
+BUTTON_DANGER = color.rgba(.56, .28, .28, 1)
+BUTTON_DANGER_SELECTED = color.rgba(.74, .38, .38, 1)
+BUTTON_STYLES = {
+    'normal': (BUTTON_COLOR, BUTTON_SELECTED),
+    'primary': (BUTTON_PRIMARY, BUTTON_PRIMARY_SELECTED),
+    'danger': (BUTTON_DANGER, BUTTON_DANGER_SELECTED),
+}
+# 全屏遮罩 / 居中卡片 / 分组标题 / 提示文字 / 列表行底色
+OVERLAY_COLOR = color.rgba(0, 0, 0, .82)
+CARD_COLOR = color.rgba(.09, .11, .15, .92)
+SECTION_COLOR = color.rgba(.62, .78, .96, 1)
+HINT_COLOR = color.rgba(.68, .71, .76, 1)
+ROW_COLOR = color.rgba(1, 1, 1, .05)
+ROW_STRIPE = color.rgba(1, 1, 1, .025)
+ROW_SELECTED = color.rgba(.34, .56, .82, .34)
 # 半透明遮罩在 z=-10，页面文字/按钮必须更靠前（UI 相机朝 +Z，z 越小越靠前）
 UI_FRONT_Z = -20
 # 存档列表最多显示几行
@@ -136,9 +155,22 @@ class TextInput:
         self.label.text = f'{self.prompt}{self.text}' + (
             '|' if self.cursor_on else ' ')
 
-SETTING_KEYS = (
-    'language', 'resource_pack', 'skin', 'auto_jump', 'auto_jump_height',
-    'view_distance', 'fov', 'view_bob', 'brightness', 'max_fps', 'vsync',
+# 设置页两列分类：每列一个分组标题 + 若干项
+SETTING_COLUMNS = (
+    ('settings.group.gameplay',
+     ('auto_jump', 'auto_jump_height', 'view_distance', 'fov', 'view_bob',
+      'brightness')),
+    ('settings.group.system',
+     ('language', 'resource_pack', 'skin', 'max_fps', 'vsync')),
+)
+# 扁平顺序（列优先），供键盘上下导航与旧接口使用
+SETTING_KEYS = tuple(key for _group, keys in SETTING_COLUMNS for key in keys)
+# 按键绑定页两列分组
+KEYBIND_COLUMNS = (
+    ('keybinds.group.movement',
+     ('forward', 'back', 'left', 'right', 'jump', 'crouch', 'sprint', 'zoom')),
+    ('keybinds.group.interface',
+     ('inventory', 'menu', 'save', 'map', 'drop', 'camera')),
 )
 # key -> (最小值, 最大值, 步进, 小数位)
 SETTING_SPECS = {
@@ -166,6 +198,7 @@ class GameUI:
         self.held_item = None
         self.held_from = None      # 手上物品来自哪个快捷栏格（关闭时放回）
         self.menu_state = {'open': False, 'index': 0}
+        self._last_hover_point = None
         self.settings_open = False
         self.settings_index = 0
         self.packs_open = False
@@ -239,9 +272,52 @@ class GameUI:
     # ---------- 构建 ----------
     @staticmethod
     def _bring_to_front(root):
-        """把页面里的文字/按钮（除第一块背景遮罩）放到遮罩前面。"""
+        """把页面里的文字/按钮（除第一块背景遮罩）放到遮罩前面。
+
+        只提升默认 z=0 的子节点，保留显式 z 的层级（如列表行底色在
+        文字下方、表单卡片在遮罩上方），避免同层 z-fighting。
+        """
         for child in list(root.children)[1:]:
-            child.z = UI_FRONT_Z
+            if child.z == 0:
+                child.z = UI_FRONT_Z
+
+    @staticmethod
+    def _add_backdrop(root, alpha=.82):
+        """全屏半透明遮罩；必须是页面的第一个子节点。"""
+        return Entity(parent=root, model='quad',
+                      color=color.rgba(0, 0, 0, alpha),
+                      scale=(3, 2), z=-10)
+
+    @staticmethod
+    def _add_card(root, width, height, y=0.0):
+        """居中卡片底板：放在遮罩与内容之间，给表单/页面增加层次。"""
+        return Entity(parent=root, model='quad', color=CARD_COLOR,
+                      scale=(width, height), y=y, z=-15)
+
+    @staticmethod
+    def _style_button(button, style='normal'):
+        """给按钮设置语义样式，并记录以便选中/悬停时切换底色。"""
+        button._style = style if style in BUTTON_STYLES else 'normal'
+        button.color = BUTTON_STYLES[button._style][0]
+        return button
+
+    @staticmethod
+    def _select_button(button, selected):
+        palette = BUTTON_STYLES.get(getattr(button, '_style', 'normal'),
+                                    BUTTON_STYLES['normal'])
+        button.color = palette[1 if selected else 0]
+
+    def _make_button(self, parent, text, x, y, width=.32, height=.06,
+                     action=None, style='normal'):
+        button = Button(parent=parent, text=text, scale=(width, height),
+                        position=(x, y), color=BUTTON_COLOR,
+                        on_click=action if action is not None else _NOOP)
+        return self._style_button(button, style)
+
+    @staticmethod
+    def _add_section_header(root, text='', x=0.0, y=0.0, origin=(0, 0)):
+        return Text(parent=root, text=text, origin=origin, x=x, y=y,
+                    scale=.58, color=SECTION_COLOR)
 
     def _detach_ursina_button_clicks(self):
         """把所有 Button 的真实动作挪到 _action 并清空 on_click。
@@ -440,198 +516,285 @@ class GameUI:
                                  color=color.white, z=-.01)
 
     def _build_menu(self):
-        self.menu_root = Entity(parent=camera.ui, enabled=False)
-        Entity(parent=self.menu_root, model='quad', color=color.black66,
-               scale=(3, 2), z=-10)
-        self.menu_title = Text(parent=self.menu_root, text=i18n.t('menu.paused'),
-                               origin=(0, 0), y=.36, scale=2)
-        self.menu_status = Text(parent=self.menu_root, text='', origin=(0, 0),
-                                y=-.32, scale=.8)
-        self.menu_hint = Text(parent=self.menu_root, text=i18n.t('menu.hint'),
-                              origin=(0, 0), y=-.42, scale=.5, color=color.gray)
+        """暂停菜单：MC 风格两列分组布局。
 
-        self.menu_labels = (i18n.t('menu.resume'), i18n.t('menu.settings'),
-                            i18n.t('menu.packs'), i18n.t('menu.keybinds'),
-                            i18n.t('menu.save'), i18n.t('menu.lan'),
-                            i18n.t('menu.save_quit'), i18n.t('menu.quit_to_title'))
-        self.menu_buttons = [
-            Button(parent=self.menu_root, text=label, scale=(.5, .056),
-                   color=BUTTON_COLOR,
-                   y=.22 - i * .062, on_click=action)
-            for i, (label, action) in enumerate(zip(
-                self.menu_labels,
-                (self.close_menu, self.open_settings, self.open_packs,
-                 self.open_keybinds, self._menu_save, self.show_lan,
-                 self._menu_quit, self._menu_quit_to_title)))
-        ]
-        self.menu_disconnect = Button(
-            parent=self.menu_root, text=i18n.t('menu.disconnect'),
-            scale=(.5, .056), color=BUTTON_COLOR, y=-.214,
-            enabled=False, on_click=self._menu_disconnect)
+        左列「游戏」：继续 / 保存 / 局域网联机 / 断开服务器（仅客户端）
+        右列「选项」：设置 / 资源包 / 按键绑定
+        底部「退出」：保存并退出 / 保存并退出到主菜单
+        """
+        self.menu_root = Entity(parent=camera.ui, enabled=False)
+        self._add_backdrop(self.menu_root, .78)
+        self.menu_title = Text(parent=self.menu_root, text=i18n.t('menu.paused'),
+                               origin=(0, 0), y=.40, scale=1.7)
+        Entity(parent=self.menu_root, model='quad',
+               color=color.rgba(1, 1, 1, .16), scale=(.98, .004),
+               y=.345, z=UI_FRONT_Z + .02)
+        self.menu_headers = {}
+        for key, x, y in (('game', -.26, .295), ('options', .26, .295)):
+            self.menu_headers[key] = self._add_section_header(
+                self.menu_root, i18n.t(f'menu.group.{key}'), x=x, y=y)
+        Entity(parent=self.menu_root, model='quad',
+               color=color.rgba(1, 1, 1, .12), scale=(.98, .004),
+               y=-.075, z=UI_FRONT_Z + .02)
+        self.menu_headers['quit'] = self._add_section_header(
+            self.menu_root, i18n.t('menu.group.quit'), x=0, y=-.115)
+
+        col_x = {0: -.26, 1: .26}
+        row_y = {0: .225, 1: .157, 2: .089, 3: .021, 4: -.185}
+        specs = (
+            ('resume', 'menu.resume', self.close_menu, 0, 0, 'primary', None),
+            ('save', 'menu.save', self._menu_save, 0, 1, 'normal', None),
+            ('lan', 'menu.lan', self.show_lan, 0, 2, 'normal', None),
+            ('disconnect', 'menu.disconnect', self._menu_disconnect,
+             0, 3, 'normal', 'disconnect'),
+            ('settings', 'menu.settings', self.open_settings, 1, 0,
+             'normal', None),
+            ('packs', 'menu.packs', self.open_packs, 1, 1, 'normal', None),
+            ('keybinds', 'menu.keybinds', self.open_keybinds, 1, 2,
+             'normal', None),
+            ('save_quit', 'menu.save_quit', self._menu_quit, 0, 4,
+             'danger', None),
+            ('quit_to_title', 'menu.quit_to_title', self._menu_quit_to_title,
+             1, 4, 'danger', None),
+        )
+        self.menu_items = []
+        for key, label_key, action, col, row, style, special in specs:
+            button = self._make_button(
+                self.menu_root, i18n.t(label_key), col_x[col], row_y[row],
+                width=.44, height=.058, action=action, style=style)
+            self.menu_items.append({
+                'key': key, 'label_key': label_key, 'action': action,
+                'col': col, 'row': row, 'button': button, 'special': special,
+            })
+        self.menu_buttons = [item['button'] for item in self.menu_items]
+        self.menu_labels = tuple(i18n.t(item['label_key'])
+                                 for item in self.menu_items)
+        self.menu_disconnect = next(item['button'] for item in self.menu_items
+                                    if item['key'] == 'disconnect')
+        self.menu_disconnect.enabled = False
+        self.menu_status = Text(parent=self.menu_root, text='', origin=(0, 0),
+                                y=-.31, scale=.68, color=color.azure)
+        self.menu_hint = Text(parent=self.menu_root, text=i18n.t('menu.hint'),
+                              origin=(0, 0), y=-.42, scale=.5,
+                              color=HINT_COLOR)
         self.refresh_menu_highlight()
         self._bring_to_front(self.menu_root)
-        self.menu_disconnect.z = UI_FRONT_Z
 
     def _build_settings(self):
+        """设置页：两列分组（游戏 / 界面与性能），MC 选项式布局。"""
         self.settings_root = Entity(parent=camera.ui, enabled=False)
-        Entity(parent=self.settings_root, model='quad', color=color.black66,
-               scale=(3, 2), z=-10)
-        self.settings_title = Text(parent=self.settings_root, text=i18n.t('settings.title'),
-                                   origin=(0, 0), y=.42, scale=1.5)
-
+        self._add_backdrop(self.settings_root)
+        self.settings_title = Text(parent=self.settings_root,
+                                   text=i18n.t('settings.title'),
+                                   origin=(0, 0), y=.41, scale=1.5)
+        Entity(parent=self.settings_root, model='quad',
+               color=color.rgba(1, 1, 1, .16), scale=(1.48, .004),
+               y=.35, z=UI_FRONT_Z + .02)
+        self.settings_headers = []
+        col_left = (-.72, .04)
+        col_width = .68
+        row_top = .27
+        row_step = .06
         self.settings_rows = []
-        # 行数增加后自动压缩行距，避免超出面板或与底部提示重叠
-        row_step = min(0.07, 0.56 / max(1, len(SETTING_KEYS) - 1))
-        for i, key in enumerate(SETTING_KEYS):
-            y = .29 - i * row_step
-            label = Text(parent=self.settings_root, text=i18n.t(f'settings.{key}'),
-                         origin=(-.5, 0), x=-.7, y=y, scale=.75)
-            # +/- 不挂 on_click：避免 Ursina 在鼠标松开时与下面的物理轮询命中
-            # 重复触发，导致一次点击数值跳两格（见 settings_click）。
-            minus = Button(parent=self.settings_root, text='-', scale=(.055, .055),
-                           x=.26, y=y)
-            value = Text(parent=self.settings_root, text='', origin=(0, 0),
-                         x=.42, y=y, scale=.75)
-            plus = Button(parent=self.settings_root, text='+', scale=(.055, .055),
-                          x=.60, y=y)
-            self.settings_rows.append((key, label, value, minus, plus))
-
-        self.settings_hint = Text(parent=self.settings_root, text=i18n.t('settings.hint'),
-                                  origin=(0, 0), y=-.39, scale=.5, color=color.gray)
-        self.settings_rename = Button(
-            parent=self.settings_root, text=i18n.t('settings.rename'),
-            scale=(.32, .065), color=BUTTON_COLOR,
-            x=-.20, y=-.52, on_click=self.open_rename)
-        self.settings_back = Button(parent=self.settings_root, text=i18n.t('settings.back'),
-                                    scale=(.32, .065), color=BUTTON_COLOR,
-                                    x=.20, y=-.52, on_click=self.close_settings)
+        self.settings_bounds = {}
+        for col, (header_key, keys) in enumerate(SETTING_COLUMNS):
+            left = col_left[col]
+            right = left + col_width
+            header = self._add_section_header(
+                self.settings_root, i18n.t(header_key), x=left, y=.325,
+                origin=(-.5, 0))
+            self.settings_headers.append((header, header_key))
+            for row, key in enumerate(keys):
+                y = row_top - row * row_step
+                label = Text(parent=self.settings_root, text='',
+                             origin=(-.5, 0), x=left, y=y, scale=.68)
+                # +/- 不挂 on_click：避免 Ursina 在鼠标松开时与物理轮询命中
+                # 重复触发，导致一次点击数值跳两格（见 settings_click）。
+                minus = Button(parent=self.settings_root, text='-',
+                               scale=(.048, .048),
+                               position=(right - .20, y))
+                value = Text(parent=self.settings_root, text='', origin=(0, 0),
+                             x=right - .115, y=y, scale=.68)
+                plus = Button(parent=self.settings_root, text='+',
+                              scale=(.048, .048),
+                              position=(right - .03, y))
+                self._style_button(minus)
+                self._style_button(plus)
+                self.settings_rows.append((key, label, value, minus, plus))
+                self.settings_bounds[key] = (left - .02, right + .02, y)
+        Entity(parent=self.settings_root, model='quad',
+               color=color.rgba(1, 1, 1, .12), scale=(1.48, .004),
+               y=-.10, z=UI_FRONT_Z + .02)
+        self.settings_hint = Text(parent=self.settings_root,
+                                  text=i18n.t('settings.hint'),
+                                  origin=(0, 0), y=-.42, scale=.5,
+                                  color=HINT_COLOR)
+        self.settings_rename = self._make_button(
+            self.settings_root, i18n.t('settings.rename'), -.17, -.20,
+            width=.30, height=.062, action=self.open_rename)
+        self.settings_back = self._make_button(
+            self.settings_root, i18n.t('settings.back'), .17, -.20,
+            width=.30, height=.062, action=self.close_settings,
+            style='primary')
         self._bring_to_front(self.settings_root)
 
     def _build_packs(self):
         """资源包配置页：列表、状态、应用/下载。"""
         self.packs_root = Entity(parent=camera.ui, enabled=False)
-        Entity(parent=self.packs_root, model='quad', color=color.black66,
-               scale=(3, 2), z=-10)
+        self._add_backdrop(self.packs_root)
         self.packs_title = Text(parent=self.packs_root, text=i18n.t('packs.title'),
                                 origin=(0, 0), y=.42, scale=1.5)
+        Entity(parent=self.packs_root, model='quad',
+               color=color.rgba(1, 1, 1, .16), scale=(1.48, .004),
+               y=.365, z=UI_FRONT_Z + .02)
         self.packs_rows = []
+        self.packs_row_bgs = []
         for i in range(8):
             y = .28 - i * .07
+            bg = Entity(parent=self.packs_root, model='quad',
+                        color=ROW_COLOR, scale=(1.50, .058), y=y,
+                        z=UI_FRONT_Z + .02)
+            self.packs_row_bgs.append(bg)
             label = Text(parent=self.packs_root, text='', origin=(-.5, 0),
-                         x=-.7, y=y, scale=.75)
-            value = Text(parent=self.packs_root, text='', origin=(0, 0),
-                         x=.52, y=y, scale=.65)
+                         x=-.72, y=y, scale=.72)
+            value = Text(parent=self.packs_root, text='', origin=(.5, 0),
+                         x=.72, y=y, scale=.62)
             self.packs_rows.append((label, value))
         self.packs_status = Text(parent=self.packs_root, text='', origin=(0, 0),
-                                 y=-.27, scale=.65, color=color.azure)
+                                 y=-.29, scale=.62, color=color.azure)
         self.packs_hint = Text(parent=self.packs_root, text=i18n.t('packs.hint'),
-                               origin=(0, 0), y=-.33, scale=.5, color=color.gray)
-        self.packs_apply = Button(parent=self.packs_root,
-                                  text=i18n.t('packs.apply'),
-                                  scale=(.28, .065), color=BUTTON_COLOR,
-                                  x=-.35, y=-.42,
-                                  on_click=self.apply_pack_selection)
-        self.packs_download = Button(parent=self.packs_root,
-                                     text=i18n.t('packs.download'),
-                                     scale=(.28, .065), color=BUTTON_COLOR,
-                                     x=0, y=-.42,
-                                     on_click=self.download_selected_pack)
-        self.packs_back = Button(parent=self.packs_root, text=i18n.t('packs.back'),
-                                 scale=(.28, .065), color=BUTTON_COLOR,
-                                 x=.35, y=-.42, on_click=self.close_packs)
+                               origin=(0, 0), y=-.415, scale=.5,
+                               color=HINT_COLOR)
+        self.packs_apply = self._make_button(
+            self.packs_root, i18n.t('packs.apply'), -.34, -.32,
+            width=.28, height=.062, action=self.apply_pack_selection,
+            style='primary')
+        self.packs_download = self._make_button(
+            self.packs_root, i18n.t('packs.download'), 0, -.32,
+            width=.28, height=.062, action=self.download_selected_pack)
+        self.packs_back = self._make_button(
+            self.packs_root, i18n.t('packs.back'), .34, -.32,
+            width=.28, height=.062, action=self.close_packs)
         self._bring_to_front(self.packs_root)
 
     def _build_keybinds(self):
-        """按键绑定页：动作列表 + 重绑定/恢复默认。"""
+        """按键绑定页：两列分组（移动 / 界面与功能），避免单列排不下。"""
         self.keys_root = Entity(parent=camera.ui, enabled=False)
-        Entity(parent=self.keys_root, model='quad', color=color.black66,
-               scale=(3, 2), z=-10)
+        self._add_backdrop(self.keys_root)
         self.keys_title = Text(parent=self.keys_root, text=i18n.t('keybinds.title'),
-                               origin=(0, 0), y=.42, scale=1.5)
+                               origin=(0, 0), y=.41, scale=1.5)
+        Entity(parent=self.keys_root, model='quad',
+               color=color.rgba(1, 1, 1, .16), scale=(1.48, .004),
+               y=.35, z=UI_FRONT_Z + .02)
+        self.keys_headers = []
+        col_left = (-.72, .04)
+        col_width = .68
+        row_top = .27
+        row_step = .05
         self.keys_rows = []
-        for i, action in enumerate(keybinds.DEFAULT_BINDINGS):
-            y = .30 - i * .045
-            label = Text(parent=self.keys_root, text='', origin=(-.5, 0),
-                         x=-.7, y=y, scale=.7)
-            value = Text(parent=self.keys_root, text='', origin=(0, 0),
-                         x=.5, y=y, scale=.7)
-            self.keys_rows.append((action, label, value))
+        self.keys_bounds = []
+        self.keys_row_bgs = []
+        for col, (header_key, actions) in enumerate(KEYBIND_COLUMNS):
+            left = col_left[col]
+            right = left + col_width
+            header = self._add_section_header(
+                self.keys_root, i18n.t(header_key), x=left, y=.325,
+                origin=(-.5, 0))
+            self.keys_headers.append((header, header_key))
+            for row, action in enumerate(actions):
+                y = row_top - row * row_step
+                bg = Entity(parent=self.keys_root, model='quad',
+                            color=ROW_COLOR, scale=(col_width, .042),
+                            x=left + col_width / 2, y=y,
+                            z=UI_FRONT_Z + .02)
+                label = Text(parent=self.keys_root, text='', origin=(-.5, 0),
+                             x=left + .02, y=y, scale=.64)
+                value = Text(parent=self.keys_root, text='', origin=(.5, 0),
+                             x=right - .02, y=y, scale=.64)
+                self.keys_rows.append((action, label, value))
+                self.keys_bounds.append((left, right, y))
+                self.keys_row_bgs.append(bg)
         self.keys_status = Text(parent=self.keys_root, text='', origin=(0, 0),
-                                y=-.27, scale=.65, color=color.azure)
+                                y=-.17, scale=.62, color=color.azure)
         self.keys_hint = Text(parent=self.keys_root, text=i18n.t('keybinds.hint'),
-                              origin=(0, 0), y=-.33, scale=.5, color=color.gray)
-        self.keys_rebind = Button(parent=self.keys_root,
-                                  text=i18n.t('keybinds.rebind'),
-                                  scale=(.28, .065), color=BUTTON_COLOR,
-                                  x=-.35, y=-.42,
-                                  on_click=self.start_rebind)
-        self.keys_reset = Button(parent=self.keys_root,
-                                 text=i18n.t('keybinds.reset'),
-                                 scale=(.28, .065), color=BUTTON_COLOR,
-                                 x=0, y=-.42,
-                                 on_click=self.reset_keybinds)
-        self.keys_back = Button(parent=self.keys_root, text=i18n.t('keybinds.back'),
-                                scale=(.28, .065), color=BUTTON_COLOR,
-                                x=.35, y=-.42, on_click=self.close_keybinds)
+                              origin=(0, 0), y=-.415, scale=.5,
+                              color=HINT_COLOR)
+        self.keys_rebind = self._make_button(
+            self.keys_root, i18n.t('keybinds.rebind'), -.34, -.28,
+            width=.28, height=.062, action=self.start_rebind)
+        self.keys_reset = self._make_button(
+            self.keys_root, i18n.t('keybinds.reset'), 0, -.28,
+            width=.28, height=.062, action=self.reset_keybinds)
+        self.keys_back = self._make_button(
+            self.keys_root, i18n.t('keybinds.back'), .34, -.28,
+            width=.28, height=.062, action=self.close_keybinds,
+            style='primary')
         self._bring_to_front(self.keys_root)
 
     # ---------- 主页面 ----------
     def _build_title(self):
-        """标题页：玩家信息 + 单人游戏 / 设置 / 退出。"""
+        """标题页：玩家信息 + 单人游戏 / 多人游戏 / 设置 / 退出。"""
         self.title_root = Entity(parent=camera.ui, enabled=False)
-        Entity(parent=self.title_root, model='quad', color=color.rgba(0, 0, 0, .85),
-               scale=(3, 2), z=-10)
-        Text(parent=self.title_root, text=i18n.t('title.game'),
-             origin=(0, 0), y=.30, scale=2.4, z=UI_FRONT_Z)
+        self._add_backdrop(self.title_root, .85)
+        self.title_text = Text(parent=self.title_root, text=i18n.t('title.game'),
+                               origin=(0, 0), y=.30, scale=2.4)
         self.title_player = Text(parent=self.title_root, text='',
-                                 origin=(0, 0), y=.185, scale=.8,
-                                 color=color.azure, z=UI_FRONT_Z)
+                                 origin=(0, 0), y=.175, scale=.78,
+                                 color=color.azure)
         labels = (i18n.t('title.singleplayer'), i18n.t('title.multiplayer'),
                   i18n.t('title.settings'), i18n.t('title.quit'))
+        styles = ('primary', 'normal', 'normal', 'danger')
         self.title_buttons = [
-            Button(parent=self.title_root, text=label, scale=(.5, .065),
-                   color=BUTTON_COLOR, y=.02 - i * .08, on_click=action)
-            for i, (label, action) in enumerate(zip(
-                labels, (self.title_play, self.show_servers, self.title_settings,
-                         self.title_quit)))
+            self._make_button(self.title_root, label, 0, .03 - i * .082,
+                              width=.48, height=.064, action=action,
+                              style=style)
+            for i, (label, action, style) in enumerate(zip(
+                labels,
+                (self.title_play, self.show_servers, self.title_settings,
+                 self.title_quit),
+                styles))
         ]
         self.title_hint = Text(parent=self.title_root, text=i18n.t('title.hint'),
-                               origin=(0, 0), y=-.32, scale=.55,
-                               color=color.gray, z=UI_FRONT_Z)
+                               origin=(0, 0), y=-.40, scale=.5,
+                               color=HINT_COLOR)
         self._bring_to_front(self.title_root)
 
     # ---------- 存档列表 ----------
     def _build_saves(self):
         """存档列表：选择 / 进入 / 新建 / 删除。"""
         self.saves_root = Entity(parent=camera.ui, enabled=False)
-        Entity(parent=self.saves_root, model='quad', color=color.rgba(0, 0, 0, .85),
-               scale=(3, 2), z=-10)
+        self._add_backdrop(self.saves_root, .85)
         self.saves_title = Text(parent=self.saves_root, text=i18n.t('saves.title'),
-                                origin=(0, 0), y=.42, scale=1.6, z=UI_FRONT_Z)
+                                origin=(0, 0), y=.42, scale=1.6)
         self.saves_rows = []
+        self.saves_row_bgs = []
         for i in range(SAVES_MAX_ROWS):
             y = .30 - i * .055
+            bg = Entity(parent=self.saves_root, model='quad',
+                        color=ROW_COLOR, scale=(1.50, .048), y=y,
+                        z=UI_FRONT_Z + .02)
+            self.saves_row_bgs.append(bg)
             label = Text(parent=self.saves_root, text='', origin=(-.5, 0),
-                         x=-.72, y=y, scale=.62, z=UI_FRONT_Z)
+                         x=-.72, y=y, scale=.62)
             self.saves_rows.append(label)
         self.saves_empty = Text(parent=self.saves_root,
                                 text=i18n.t('saves.empty'), origin=(0, 0),
-                                y=.05, scale=.7, color=color.gray, z=UI_FRONT_Z)
+                                y=.05, scale=.7, color=HINT_COLOR)
         self.saves_status = Text(parent=self.saves_root, text='', origin=(0, 0),
-                                 y=-.27, scale=.65, color=color.azure, z=UI_FRONT_Z)
+                                 y=-.27, scale=.65, color=color.azure)
         self.saves_hint = Text(parent=self.saves_root, text=i18n.t('saves.hint'),
                                origin=(0, 0), y=-.33, scale=.5,
-                               color=color.gray, z=UI_FRONT_Z)
+                               color=HINT_COLOR)
         buttons = (
-            (i18n.t('saves.play'), -.42, self.saves_play),
-            (i18n.t('saves.new'), -.14, self.saves_new),
-            (i18n.t('saves.delete'), .14, self.saves_delete),
-            (i18n.t('saves.back'), .42, self.saves_back),
+            (i18n.t('saves.play'), -.42, self.saves_play, 'primary'),
+            (i18n.t('saves.new'), -.14, self.saves_new, 'normal'),
+            (i18n.t('saves.delete'), .14, self.saves_delete, 'danger'),
+            (i18n.t('saves.back'), .42, self.saves_back, 'normal'),
         )
         self.saves_buttons = [
-            Button(parent=self.saves_root, text=label, scale=(.28, .06),
-                   color=BUTTON_COLOR, x=x, y=-.42, on_click=action)
-            for label, x, action in buttons
+            self._make_button(self.saves_root, label, x, -.42, width=.26,
+                              height=.06, action=action, style=style)
+            for label, x, action, style in buttons
         ]
         self._bring_to_front(self.saves_root)
 
@@ -639,155 +802,162 @@ class GameUI:
     def _build_servers(self):
         """服务器列表：加入 / 添加 / 直接连接 / 编辑 / 删除 / 返回。"""
         self.servers_root = Entity(parent=camera.ui, enabled=False)
-        Entity(parent=self.servers_root, model='quad', color=color.rgba(0, 0, 0, .85),
-               scale=(3, 2), z=-10)
+        self._add_backdrop(self.servers_root, .85)
         self.servers_title = Text(parent=self.servers_root, text=i18n.t('servers.title'),
-                                  origin=(0, 0), y=.44, scale=1.5, z=UI_FRONT_Z)
+                                  origin=(0, 0), y=.44, scale=1.5)
         self.servers_rows = []
+        self.servers_row_bgs = []
         for i in range(SAVES_MAX_ROWS):
             y = .33 - i * .05
+            bg = Entity(parent=self.servers_root, model='quad',
+                        color=ROW_COLOR, scale=(1.50, .044), y=y,
+                        z=UI_FRONT_Z + .02)
+            self.servers_row_bgs.append(bg)
             label = Text(parent=self.servers_root, text='', origin=(-.5, 0),
-                         x=-.72, y=y, scale=.58, z=UI_FRONT_Z)
+                         x=-.72, y=y, scale=.58)
             self.servers_rows.append(label)
         self.servers_empty = Text(parent=self.servers_root,
                                   text=i18n.t('servers.empty'), origin=(0, 0),
-                                  y=.06, scale=.62, color=color.gray, z=UI_FRONT_Z)
-        self.servers_lan_title = Text(parent=self.servers_root,
-                                      text=i18n.t('servers.lan_title'),
-                                      origin=(-.5, 0), x=-.72, y=-.09, scale=.62,
-                                      color=color.azure, z=UI_FRONT_Z)
+                                  y=.06, scale=.62, color=HINT_COLOR)
+        self.servers_lan_title = self._add_section_header(
+            self.servers_root, i18n.t('servers.lan_title'),
+            x=-.72, y=-.055, origin=(-.5, 0))
         self.servers_lan_rows = []
+        self.servers_lan_bgs = []
         for i in range(LAN_MAX_ROWS):
-            y = -.15 - i * .04
+            y = -.105 - i * .04
+            bg = Entity(parent=self.servers_root, model='quad',
+                        color=ROW_COLOR, scale=(1.50, .034), y=y,
+                        z=UI_FRONT_Z + .02)
+            self.servers_lan_bgs.append(bg)
             label = Text(parent=self.servers_root, text='', origin=(-.5, 0),
-                         x=-.72, y=y, scale=.55, z=UI_FRONT_Z)
+                         x=-.72, y=y, scale=.55)
             self.servers_lan_rows.append(label)
         self.servers_lan_empty = Text(parent=self.servers_root,
                                       text=i18n.t('servers.lan_empty'),
-                                      origin=(-.5, 0), x=-.72, y=-.15, scale=.55,
-                                      color=color.gray, z=UI_FRONT_Z)
+                                      origin=(-.5, 0), x=-.72, y=-.105,
+                                      scale=.55, color=HINT_COLOR)
         self.servers_status = Text(parent=self.servers_root, text='', origin=(0, 0),
-                                   y=-.33, scale=.6, color=color.azure, z=UI_FRONT_Z)
+                                   y=-.275, scale=.6, color=color.azure)
         self.servers_hint = Text(parent=self.servers_root, text=i18n.t('servers.hint'),
-                                 origin=(0, 0), y=-.38, scale=.45,
-                                 color=color.gray, z=UI_FRONT_Z)
+                                 origin=(0, 0), y=-.46, scale=.45,
+                                 color=HINT_COLOR)
+        # 6 个操作分两行三列，避免单行按钮过多过挤
         buttons = (
-            (i18n.t('servers.join'), -.50, self.servers_join),
-            (i18n.t('servers.add'), -.30, self.servers_add),
-            (i18n.t('servers.direct'), -.10, self.servers_direct),
-            (i18n.t('servers.edit'), .10, self.servers_edit),
-            (i18n.t('servers.delete'), .30, self.servers_delete),
-            (i18n.t('servers.back'), .50, self.servers_back),
+            (i18n.t('servers.join'), -.34, -.33, self.servers_join, 'primary'),
+            (i18n.t('servers.add'), 0, -.33, self.servers_add, 'normal'),
+            (i18n.t('servers.direct'), .34, -.33, self.servers_direct, 'normal'),
+            (i18n.t('servers.edit'), -.34, -.395, self.servers_edit, 'normal'),
+            (i18n.t('servers.delete'), 0, -.395, self.servers_delete, 'danger'),
+            (i18n.t('servers.back'), .34, -.395, self.servers_back, 'normal'),
         )
         self.servers_buttons = [
-            Button(parent=self.servers_root, text=label, scale=(.24, .06),
-                   color=BUTTON_COLOR, x=x, y=-.45, on_click=action)
-            for label, x, action in buttons
+            self._make_button(self.servers_root, label, x, y, width=.30,
+                              height=.052, action=action, style=style)
+            for label, x, y, action, style in buttons
         ]
         self._bring_to_front(self.servers_root)
 
     def _build_server_add(self):
         """添加 / 编辑 / 直接连接共用的服务器表单（名称输入框复用）。"""
         self.server_add_root = Entity(parent=camera.ui, enabled=False)
-        Entity(parent=self.server_add_root, model='quad',
-               color=color.rgba(0, 0, 0, .85), scale=(3, 2), z=-10)
+        self._add_backdrop(self.server_add_root, .85)
+        self._add_card(self.server_add_root, .85, .78, y=-.02)
         self.server_add_title = Text(parent=self.server_add_root,
                                      text=i18n.t('serveradd.title'),
-                                     origin=(0, 0), y=.30, scale=1.6, z=UI_FRONT_Z)
+                                     origin=(0, 0), y=.30, scale=1.5)
         self.server_add_label = Text(parent=self.server_add_root,
                                      text=i18n.t('serveradd.name'),
-                                     origin=(0, 0), y=.12, scale=.8,
-                                     color=color.gray, z=UI_FRONT_Z)
+                                     origin=(0, 0), y=.14, scale=.78,
+                                     color=HINT_COLOR)
         self.server_add_status = Text(parent=self.server_add_root, text='',
-                                      origin=(0, 0), y=-.22, scale=.65,
-                                      color=color.azure, z=UI_FRONT_Z)
+                                      origin=(0, 0), y=-.22, scale=.62,
+                                      color=color.azure)
         self.server_add_buttons = [
-            Button(parent=self.server_add_root, text=i18n.t('serveradd.create'),
-                   scale=(.28, .06), color=BUTTON_COLOR, x=-.35, y=-.34,
-                   on_click=self.submit_name_input),
-            Button(parent=self.server_add_root, text=i18n.t('serveradd.cancel'),
-                   scale=(.28, .06), color=BUTTON_COLOR, x=.35, y=-.34,
-                   on_click=self.server_add_cancel),
+            self._make_button(self.server_add_root, i18n.t('serveradd.create'),
+                              -.18, -.33, width=.28, height=.06,
+                              action=self.submit_name_input, style='primary'),
+            self._make_button(self.server_add_root, i18n.t('serveradd.cancel'),
+                              .18, -.33, width=.28, height=.06,
+                              action=self.server_add_cancel),
         ]
         self._bring_to_front(self.server_add_root)
 
     def _build_lan(self):
         """暂停菜单里的局域网联机配置页：端口、最大人数、MOTD。"""
         self.lan_root = Entity(parent=camera.ui, enabled=False)
-        Entity(parent=self.lan_root, model='quad', color=color.rgba(0, 0, 0, .85),
-               scale=(3, 2), z=-10)
+        self._add_backdrop(self.lan_root, .85)
+        self._add_card(self.lan_root, .95, .90, y=-.01)
         self.lan_title = Text(parent=self.lan_root, text=i18n.t('lan.title'),
-                              origin=(0, 0), y=.38, scale=1.6, z=UI_FRONT_Z)
+                              origin=(0, 0), y=.38, scale=1.5)
         self.lan_rows = []
         for i, key in enumerate(self.lan_keys):
             y = .20 - i * .09
             label = Text(parent=self.lan_root, text=i18n.t(f'lan.{key}'),
-                         origin=(-.5, 0), x=-.62, y=y, scale=.72,
-                         color=color.gray, z=UI_FRONT_Z)
-            value = Button(parent=self.lan_root, text='', scale=(.62, .058),
-                           color=BUTTON_COLOR, x=.12, y=y,
+                         origin=(-.5, 0), x=-.38, y=y, scale=.7)
+            value = Button(parent=self.lan_root, text='', scale=(.62, .056),
+                           color=BUTTON_COLOR, position=(.12, y),
                            on_click=lambda k=key: self.lan_edit_field(k))
+            self._style_button(value)
             self.lan_rows.append((key, label, value))
         self.lan_status = Text(parent=self.lan_root, text='', origin=(0, 0),
-                               y=-.14, scale=.65, color=color.azure, z=UI_FRONT_Z)
+                               y=-.16, scale=.62, color=color.azure)
         self.lan_hint = Text(parent=self.lan_root, text=i18n.t('lan.hint'),
-                             origin=(0, 0), y=-.23, scale=.48,
-                             color=color.gray, z=UI_FRONT_Z)
+                             origin=(0, 0), y=-.25, scale=.48,
+                             color=HINT_COLOR)
         self.lan_buttons = [
-            Button(parent=self.lan_root, text=i18n.t('lan.start'),
-                   scale=(.28, .06), color=BUTTON_COLOR, x=-.25, y=-.36,
-                   on_click=self.lan_apply),
-            Button(parent=self.lan_root, text=i18n.t('lan.back'),
-                   scale=(.28, .06), color=BUTTON_COLOR, x=.25, y=-.36,
-                   on_click=self.lan_back),
+            self._make_button(self.lan_root, i18n.t('lan.start'), -.20, -.37,
+                              width=.28, height=.062, action=self.lan_apply,
+                              style='primary'),
+            self._make_button(self.lan_root, i18n.t('lan.back'), .20, -.37,
+                              width=.28, height=.062, action=self.lan_back),
         ]
         self._bring_to_front(self.lan_root)
 
     # ---------- 创建新世界 ----------
     def _build_new_save(self):
         self.new_save_root = Entity(parent=camera.ui, enabled=False)
-        Entity(parent=self.new_save_root, model='quad', color=color.rgba(0, 0, 0, .85),
-               scale=(3, 2), z=-10)
+        self._add_backdrop(self.new_save_root, .85)
+        self._add_card(self.new_save_root, .85, .78, y=-.02)
         self.new_save_title = Text(parent=self.new_save_root,
                                    text=i18n.t('newSave.title'),
-                                   origin=(0, 0), y=.30, scale=1.6, z=UI_FRONT_Z)
+                                   origin=(0, 0), y=.30, scale=1.5)
         self.new_save_label = Text(parent=self.new_save_root,
                                    text=i18n.t('newSave.name'),
-                                   origin=(0, 0), y=.12, scale=.8,
-                                   color=color.gray, z=UI_FRONT_Z)
+                                   origin=(0, 0), y=.14, scale=.78,
+                                   color=HINT_COLOR)
         self.new_save_status = Text(parent=self.new_save_root, text='',
-                                    origin=(0, 0), y=-.22, scale=.65,
-                                    color=color.azure, z=UI_FRONT_Z)
+                                    origin=(0, 0), y=-.22, scale=.62,
+                                    color=color.azure)
         self.new_save_buttons = [
-            Button(parent=self.new_save_root, text=i18n.t('newSave.create'),
-                   scale=(.28, .06), color=BUTTON_COLOR, x=-.35, y=-.34,
-                   on_click=self.submit_name_input),
-            Button(parent=self.new_save_root, text=i18n.t('newSave.cancel'),
-                   scale=(.28, .06), color=BUTTON_COLOR, x=.35, y=-.34,
-                   on_click=self.new_save_cancel),
+            self._make_button(self.new_save_root, i18n.t('newSave.create'),
+                              -.18, -.33, width=.28, height=.06,
+                              action=self.submit_name_input, style='primary'),
+            self._make_button(self.new_save_root, i18n.t('newSave.cancel'),
+                              .18, -.33, width=.28, height=.06,
+                              action=self.new_save_cancel),
         ]
         self._bring_to_front(self.new_save_root)
 
     # ---------- 创建玩家 ----------
     def _build_player(self):
         self.player_root = Entity(parent=camera.ui, enabled=False)
-        Entity(parent=self.player_root, model='quad', color=color.rgba(0, 0, 0, .85),
-               scale=(3, 2), z=-10)
+        self._add_backdrop(self.player_root, .85)
+        self._add_card(self.player_root, .85, .78, y=-.02)
         self.player_title = Text(parent=self.player_root, text=i18n.t('player.title'),
-                                 origin=(0, 0), y=.30, scale=1.8, z=UI_FRONT_Z)
+                                 origin=(0, 0), y=.30, scale=1.7)
         self.player_hint = Text(parent=self.player_root, text=i18n.t('player.hint'),
-                                origin=(0, 0), y=.18, scale=.65,
-                                color=color.gray, z=UI_FRONT_Z)
-        self.player_button = Button(parent=self.player_root,
-                                    text=i18n.t('player.confirm'),
-                                    scale=(.28, .06), color=BUTTON_COLOR,
-                                    x=-.18, y=-.28,
-                                    on_click=self.submit_name_input)
+                                origin=(0, 0), y=.18, scale=.62,
+                                color=HINT_COLOR)
+        self.player_button = self._make_button(
+            self.player_root, i18n.t('player.confirm'), -.18, -.28,
+            width=.28, height=.06, action=self.submit_name_input,
+            style='primary')
         # 改名时复用这个页面，额外提供鼠标可点的取消按钮
-        self.player_cancel_button = Button(
-            parent=self.player_root, text=i18n.t('rename.cancel'),
-            scale=(.28, .06), color=BUTTON_COLOR, x=.18, y=-.28,
-            enabled=False, on_click=self.cancel_rename)
+        self.player_cancel_button = self._make_button(
+            self.player_root, i18n.t('rename.cancel'), .18, -.28,
+            width=.28, height=.06, action=self.cancel_rename)
+        self.player_cancel_button.enabled = False
         self._bring_to_front(self.player_root)
 
     # ---------- 页面切换 ----------
@@ -913,9 +1083,8 @@ class GameUI:
         titles = ["title.singleplayer", "title.multiplayer",
                   "title.settings", "title.quit"]
         for i, button in enumerate(self.title_buttons):
-            button.text = (f'> {i18n.t(titles[i])} <'
-                           if i == self.title_index
-                           else f'  {i18n.t(titles[i])}  ')
+            button.text = i18n.t(titles[i])
+            self._select_button(button, i == self.title_index)
 
     def refresh_saves(self):
         self.save_entries = saves.list_saves()
@@ -936,6 +1105,12 @@ class GameUI:
                 label.text = ''
                 label.enabled = False
             label.color = color.azure if i == self.saves_index else color.white
+        for i, bg in enumerate(self.saves_row_bgs):
+            visible = i < len(self.save_entries)
+            bg.enabled = visible
+            if visible:
+                bg.color = (ROW_SELECTED if i == self.saves_index
+                            else ROW_COLOR if i % 2 == 0 else ROW_STRIPE)
 
     # ---------- 主页面动作 ----------
     def title_select(self, delta):
@@ -1062,6 +1237,11 @@ class GameUI:
                 label.text = ''
                 label.enabled = False
             label.color = color.azure if i == self.server_index else color.white
+            bg = self.servers_row_bgs[i]
+            bg.enabled = i < len(saved)
+            if bg.enabled:
+                bg.color = (ROW_SELECTED if i == self.server_index
+                            else ROW_COLOR if i % 2 == 0 else ROW_STRIPE)
         for i, label in enumerate(self.servers_lan_rows):
             idx = SAVES_MAX_ROWS + i
             if i < len(lan):
@@ -1074,6 +1254,11 @@ class GameUI:
                 label.text = ''
                 label.enabled = False
             label.color = color.azure if idx == self.server_index else color.white
+            bg = self.servers_lan_bgs[i]
+            bg.enabled = i < len(lan)
+            if bg.enabled:
+                bg.color = (ROW_SELECTED if idx == self.server_index
+                            else ROW_COLOR if i % 2 == 0 else ROW_STRIPE)
 
     def servers_select(self, delta):
         if not self.server_entries:
@@ -1346,19 +1531,88 @@ class GameUI:
             self.inv_page_text.text = i18n.t('inventory.page').format(
                 page=self.inv_page + 1, total=pages)
 
+    # ---------- 暂停菜单导航 ----------
+    def _menu_item_enabled(self, item):
+        if item['special'] == 'disconnect':
+            return bool(self.menu_disconnect.enabled)
+        return True
+
+    def _normalize_menu_index(self):
+        """当前选中项不可见（如断开服务器未启用）时落到下一个可用项。"""
+        items = self.menu_items
+        if not items:
+            return
+        index = self.menu_state.get('index', 0) % len(items)
+        if not self._menu_item_enabled(items[index]):
+            for offset in range(1, len(items)):
+                candidate = (index + offset) % len(items)
+                if self._menu_item_enabled(items[candidate]):
+                    index = candidate
+                    break
+        self.menu_state['index'] = index
+
     def refresh_menu_highlight(self):
-        for i, button in enumerate(self.menu_buttons):
-            button.text = (f'> {self.menu_labels[i]} <'
-                           if i == self.menu_state['index']
-                           else f'  {self.menu_labels[i]}  ')
+        self._normalize_menu_index()
+        for i, item in enumerate(self.menu_items):
+            button = item['button']
+            button.text = i18n.t(item['label_key'])
+            enabled = self._menu_item_enabled(item)
+            button.enabled = enabled
+            if not enabled:
+                continue
+            self._select_button(button, i == self.menu_state['index'])
+
+    def menu_nav(self, row_delta=0, col_delta=0):
+        """方向键导航：上下在当前列循环，左右切到对面列最近的行。"""
+        if not self.menu_items:
+            return
+        self._normalize_menu_index()
+        items = self.menu_items
+        current = items[self.menu_state['index']]
+        visible = [item for item in items if self._menu_item_enabled(item)]
+        if row_delta:
+            column = sorted(
+                (item for item in visible if item['col'] == current['col']),
+                key=lambda item: item['row'])
+            if not column:
+                return
+            rows = [item['row'] for item in column]
+            pos = rows.index(current['row'])
+            target = column[(pos + row_delta) % len(column)]
+        elif col_delta:
+            column = [item for item in visible if item['col'] != current['col']]
+            if not column:
+                return
+            target = min(column, key=lambda item: (
+                abs(item['row'] - current['row']), item['row']))
+        else:
+            return
+        self.menu_state['index'] = items.index(target)
+        self.refresh_menu_highlight()
+
+    def menu_activate(self):
+        """执行当前高亮的暂停菜单项（键盘回车/空格）。"""
+        if not self.menu_items:
+            return
+        self._normalize_menu_index()
+        item = self.menu_items[self.menu_state['index']]
+        if self._menu_item_enabled(item):
+            item['action']()
 
     def refresh_settings(self):
-        for i, (key, label, value, _minus, _plus) in enumerate(self.settings_rows):
+        self.settings_index %= len(self.settings_rows)
+        for i, (key, label, value, minus, plus) in enumerate(self.settings_rows):
             label.text = i18n.t(f'settings.{key}')
             value.text = self.setting_display(key)
+            # 数值居中在 − / + 之间的窄槽里；按显示宽度自动缩小，避免长名称
+            # （如资源包名）压到 + 按钮上。中文字符按约 1.8 倍宽度估算。
+            units = sum(1.8 if ord(c) > 127 else 1.0 for c in str(value.text))
+            value.scale = max(.36, min(.68, 5.9 / max(1.0, units)))
             highlighted = (i == self.settings_index)
             label.color = color.azure if highlighted else color.white
             value.color = label.color
+            self._select_button(minus, highlighted)
+            self._select_button(plus, highlighted)
 
     # ---------- 资源包配置页 ----------
     @staticmethod
@@ -1382,16 +1636,21 @@ class GameUI:
         self.packs_index = min(self.packs_index, max(0, len(options) - 1))
         active = config.SETTINGS.get('resource_pack') or ''
         for i, (label, value) in enumerate(self.packs_rows):
+            bg = self.packs_row_bgs[i]
             if i < len(options):
                 pack_id, name = options[i]
-                label.text = f'> {name} <' if i == self.packs_index else f'  {name}  '
+                label.text = name
                 label.enabled = True
                 value.enabled = True
                 marker = i18n.t('packs.active') if pack_id == active else ''
                 value.text = f'{self.pack_status(pack_id)}  {marker}'.strip()
+                bg.enabled = True
+                bg.color = (ROW_SELECTED if i == self.packs_index
+                            else ROW_COLOR if i % 2 == 0 else ROW_STRIPE)
             else:
                 label.enabled = False
                 value.enabled = False
+                bg.enabled = False
             label.color = color.azure if i == self.packs_index else color.white
             value.color = label.color
 
@@ -1418,19 +1677,19 @@ class GameUI:
 
     # ---------- 按键绑定页 ----------
     def refresh_keybinds(self):
-        actions = list(keybinds.DEFAULT_BINDINGS)
-        self.keys_index %= len(actions)
+        self.keys_index %= len(self.keys_rows)
         for i, (action, label, value) in enumerate(self.keys_rows):
-            name = i18n.t(f'key.{action}')
-            label.text = f'> {name} <' if i == self.keys_index else f'  {name}  '
+            label.text = i18n.t(f'key.{action}')
             value.text = (i18n.t('keybinds.press') if action == self.rebind_action
                           else keybinds.display(keybinds.BINDINGS[action]))
             tint = color.azure if i == self.keys_index else color.white
             label.color = tint
             value.color = tint
+            self.keys_row_bgs[i].color = (ROW_SELECTED if i == self.keys_index
+                                          else ROW_COLOR)
 
     def start_rebind(self):
-        self.rebind_action = list(keybinds.DEFAULT_BINDINGS)[self.keys_index]
+        self.rebind_action = self.keys_rows[self.keys_index % len(self.keys_rows)][0]
         self.keys_status.text = i18n.t('keybinds.press')
         self.refresh_keybinds()
 
@@ -1534,13 +1793,11 @@ class GameUI:
         """语言切换后刷新所有静态文本。"""
         self.menu_title.text = i18n.t('menu.paused')
         self.menu_hint.text = i18n.t('menu.hint')
-        self.menu_labels = (i18n.t('menu.resume'), i18n.t('menu.settings'),
-                            i18n.t('menu.packs'), i18n.t('menu.keybinds'),
-                            i18n.t('menu.save'), i18n.t('menu.lan'),
-                            i18n.t('menu.save_quit'), i18n.t('menu.quit_to_title'))
-        for button, label in zip(self.menu_buttons, self.menu_labels):
-            button.text = label
-        self.menu_disconnect.text = i18n.t('menu.disconnect')
+        self.menu_headers['game'].text = i18n.t('menu.group.game')
+        self.menu_headers['options'].text = i18n.t('menu.group.options')
+        self.menu_headers['quit'].text = i18n.t('menu.group.quit')
+        self.menu_labels = tuple(i18n.t(item['label_key'])
+                                 for item in self.menu_items)
         self.refresh_menu_highlight()
         self.menu_status.text = ''
 
@@ -1563,6 +1820,8 @@ class GameUI:
         self.keys_rebind.text = i18n.t('keybinds.rebind')
         self.keys_reset.text = i18n.t('keybinds.reset')
         self.keys_back.text = i18n.t('keybinds.back')
+        for header, key in self.keys_headers:
+            header.text = i18n.t(key)
         self.keys_status.text = ''
         self.refresh_keybinds()
 
@@ -1575,6 +1834,8 @@ class GameUI:
         self.settings_hint.text = i18n.t('settings.hint')
         self.settings_rename.text = i18n.t('settings.rename')
         self.settings_back.text = i18n.t('settings.back')
+        for header, key in self.settings_headers:
+            header.text = i18n.t(key)
         self.refresh_settings()
 
         # 主页面 / 存档 / 创建玩家
@@ -1740,7 +2001,7 @@ class GameUI:
                     self.refresh_servers()
                 return
         for i in range(LAN_MAX_ROWS):
-            y = -.15 - i * .04
+            y = -.105 - i * .04
             if abs(point[1] - y) <= .02 and -.72 <= point[0] <= .72:
                 idx = SAVES_MAX_ROWS + i
                 if idx < len(self.server_entries) and self.server_index != idx:
@@ -1802,17 +2063,101 @@ class GameUI:
                 return i
         return None
 
+    def update_hover(self, point):
+        """鼠标悬停时同步选中高亮，复用各页面统一的选中样式。
+
+        只有指针移动后才更新，避免键盘导航时被静止的鼠标位置抢回。
+        """
+        if point is None or self.text_input.is_open:
+            return
+        if point == self._last_hover_point:
+            return
+        self._last_hover_point = point
+        px, py = point
+        # 暂停菜单
+        if self.menu_root.enabled:
+            for i, item in enumerate(self.menu_items):
+                if not self._menu_item_enabled(item):
+                    continue
+                if self._hit_button(point, item['button']):
+                    if self.menu_state['index'] != i:
+                        self.menu_state['index'] = i
+                        self.refresh_menu_highlight()
+                    return
+            return
+        # 设置页
+        if self.settings_root.enabled and self.settings_open:
+            for i, (key, _label, _value, minus, plus) in enumerate(
+                    self.settings_rows):
+                left, right, y = self.settings_bounds[key]
+                if (self._hit_button(point, minus)
+                        or self._hit_button(point, plus)
+                        or (left <= px <= right and abs(py - y) <= .028)):
+                    if self.settings_index != i:
+                        self.settings_index = i
+                        self.refresh_settings()
+                    return
+            return
+        # 资源包页
+        if self.packs_root.enabled and self.packs_open:
+            for i, (label, _value) in enumerate(self.packs_rows):
+                if (label.enabled and abs(py - label.y) <= .033
+                        and -.76 <= px <= .76):
+                    if i != self.packs_index:
+                        self.packs_index = i
+                        self.refresh_packs()
+                    return
+            return
+        # 按键绑定页
+        if self.keys_root.enabled and self.keys_open:
+            for i, (left, right, y) in enumerate(self.keys_bounds):
+                if left <= px <= right and abs(py - y) <= .024:
+                    if i != self.keys_index:
+                        self.keys_index = i
+                        self.refresh_keybinds()
+                    return
+            return
+        # 主页面 / 存档 / 服务器列表
+        if self.title_root.enabled and self.screen == 'title':
+            for i, button in enumerate(self.title_buttons):
+                if self._hit_button(point, button):
+                    if self.title_index != i:
+                        self.title_index = i
+                        self.refresh_title()
+                    return
+        elif self.saves_root.enabled and self.screen == 'saves':
+            for i in range(min(len(self.save_entries), SAVES_MAX_ROWS)):
+                if abs(py - (.30 - i * .055)) <= .027 and -.76 <= px <= .76:
+                    if self.saves_index != i:
+                        self.saves_index = i
+                        self.refresh_saves()
+                    return
+        elif self.servers_root.enabled and self.screen == 'servers':
+            for i in range(SAVES_MAX_ROWS):
+                if abs(py - (.33 - i * .05)) <= .025 and -.76 <= px <= .76:
+                    if i < len(self.server_entries) and self.server_index != i:
+                        self.server_index = i
+                        self.refresh_servers()
+                    return
+            for i in range(LAN_MAX_ROWS):
+                if abs(py - (-.105 - i * .04)) <= .02 and -.76 <= px <= .76:
+                    idx = SAVES_MAX_ROWS + i
+                    if idx < len(self.server_entries) and self.server_index != idx:
+                        self.server_index = idx
+                        self.refresh_servers()
+                    return
+
     def menu_click(self, point):
         """暂停菜单：点按钮直接执行，并同步键盘高亮位置。"""
-        if (self.menu_disconnect.enabled
-                and self._hit_button(point, self.menu_disconnect)):
-            self.menu_disconnect._action()
-            return True
-        for i, button in enumerate(self.menu_buttons):
-            if self._hit_button(point, button):
+        if point is None:
+            return False
+        for i, item in enumerate(self.menu_items):
+            if not self._menu_item_enabled(item):
+                continue
+            if self._hit_button(point, item['button']):
                 self.menu_state['index'] = i
                 self.refresh_menu_highlight()
-                button._action()
+                item['action']()
                 return True
         return False
 
@@ -1824,21 +2169,25 @@ class GameUI:
             if self._hit_button(point, button):
                 button._action()
                 return True
-        for i, (_key, _label, _value, minus, plus) in enumerate(self.settings_rows):
+        for i, (key, _label, _value, minus, plus) in enumerate(self.settings_rows):
             if self._hit_button(point, minus):
                 if self.settings_index != i:
                     self.settings_index = i
-                self.adjust_setting(_key, -1)
+                    self.refresh_settings()
+                self.adjust_setting(key, -1)
                 return True
             if self._hit_button(point, plus):
                 if self.settings_index != i:
                     self.settings_index = i
-                self.adjust_setting(_key, 1)
+                    self.refresh_settings()
+                self.adjust_setting(key, 1)
                 return True
-        row = self._hit_row(point, [r[1] for r in self.settings_rows])
-        if row is not None and row != self.settings_index:
-            self.settings_index = row
-            self.refresh_settings()
+            left, right, y = self.settings_bounds[key]
+            if left <= point[0] <= right and abs(point[1] - y) <= .028:
+                if self.settings_index != i:
+                    self.settings_index = i
+                    self.refresh_settings()
+                return True
         return True
 
     def packs_click(self, point):
@@ -1864,11 +2213,12 @@ class GameUI:
             if self._hit_button(point, button):
                 button._action()
                 return True
-        row = self._hit_row(point, [label for _a, label, _v in self.keys_rows])
-        if row is not None and row < len(keybinds.DEFAULT_BINDINGS):
-            if row != self.keys_index:
-                self.keys_index = row
-                self.refresh_keybinds()
+        for i, (left, right, y) in enumerate(self.keys_bounds):
+            if left <= point[0] <= right and abs(point[1] - y) <= .024:
+                if i != self.keys_index:
+                    self.keys_index = i
+                    self.refresh_keybinds()
+                return True
         return True
 
     def inventory_click(self, point, left_click, right_click=False):
@@ -2090,10 +2440,6 @@ class GameUI:
         """保存并退出到主页面（由 Game 真正卸载世界）。"""
         if self.on_quit_to_title:
             self.on_quit_to_title()
-
-    def _menu_disconnect(self):
-        if self.on_disconnect:
-            self.on_disconnect()
 
     # ---------- 背包鼠标交互（类 MC 创造模式） ----------
     def handle_inventory_click(self, point, left_click, right_click=False):

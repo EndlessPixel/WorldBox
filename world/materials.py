@@ -53,6 +53,11 @@ class BlockMaterials:
         self.item_meshes = {}
         for block_id in self.block_ids:
             self.item_meshes[block_id] = self._make_item_mesh(block_id)
+        # 手持方块用完整六面体，不能用 UI 的 2D 图标网格（只有单面朝向，
+        # 从背后看会被背面剔除，看起来像没有材质/看不见）
+        self.held_meshes = {}
+        for block_id in self.block_ids:
+            self.held_meshes[block_id] = self._make_block_mesh(block_id)
 
     # ---------- 纹理加载 ----------
     def _load_tile(self, variant_key, slot):
@@ -164,6 +169,50 @@ class BlockMaterials:
         colors = []
         for factor in (1.0, 0.78, 0.6):   # 顶亮、左中、右暗
             colors.extend([(factor, factor, factor, 1.0)] * 4)
+        return Mesh(vertices=vertices, triangles=triangles, uvs=uvs,
+                    colors=colors, mode='triangle')
+
+    # ---------- 手持 3D 方块 ----------
+    def _make_block_mesh(self, block_id):
+        """生成手持/展示用的六面立方体网格（半砖为一半高度）。
+
+        面贴图槽与区块网格保持一致（优先取 +x/-x/+z/-z，回退 side），
+        明暗系数也沿用世界的顶亮/侧暗设置。
+        """
+        uv_set = self.uvs[block_id]
+        slab = is_slab(block_id)
+        h = 0.25 if slab else 0.5
+        x0, x1 = -0.5, 0.5
+        y0, y1 = -h, h
+        z0, z1 = -0.5, 0.5
+        faces = (
+            ('top', 1.00,
+             ((x0, y1, z0), (x0, y1, z1), (x1, y1, z1), (x1, y1, z0))),
+            ('bottom', 0.45,
+             ((x0, y0, z1), (x1, y0, z1), (x1, y0, z0), (x0, y0, z0))),
+            ('+x', 0.80,
+             ((x1, y0, z1), (x1, y1, z1), (x1, y1, z0), (x1, y0, z0))),
+            ('-x', 0.80,
+             ((x0, y0, z0), (x0, y1, z0), (x0, y1, z1), (x0, y0, z1))),
+            ('+z', 0.70,
+             ((x0, y0, z1), (x0, y1, z1), (x1, y1, z1), (x1, y0, z1))),
+            ('-z', 0.70,
+             ((x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (x0, y0, z0))),
+        )
+        vertices, triangles, uvs, colors = [], [], [], []
+        for key, shade, corners in faces:
+            u0, v0, u1, v1 = uv_set.get(key) or uv_set['side']
+            if slab and key not in ('top', 'bottom'):
+                # 半砖只占下半格：侧面取贴图下半
+                v1 = v0 + (v1 - v0) * 0.5
+            start = len(vertices)
+            for (vx, vy, vz), (uu, vv) in zip(
+                    corners, ((u0, v0), (u0, v1), (u1, v1), (u1, v0))):
+                vertices.append((vx, vy, vz))
+                uvs.append((uu, vv))
+                colors.append((shade, shade, shade, 1.0))
+            triangles.extend(((start, start + 1, start + 2),
+                              (start, start + 2, start + 3)))
         return Mesh(vertices=vertices, triangles=triangles, uvs=uvs,
                     colors=colors, mode='triangle')
 

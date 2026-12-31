@@ -1,20 +1,21 @@
-"""窗口位置固定与多实例布局。
+"""窗口位置/尺寸辅助。
 
-Ursina 在启动时调用 center_on_screen()，多个实例会把窗口叠在同一位置；
-窗口管理器还可能在创建后微调原点。这里提供显式的 --window-x/--window-y/
---window-size 参数，以及按进程槽位自动错开的兜底布局，便于双窗口联机互测。
+默认绝不主动移动或缩放窗口：窗口的初始位置与大小完全交给 Ursina / 窗口
+管理器，玩家拖拽调整后的结果也不会被程序覆盖。只有显式传入命令行参数时才
+会调整窗口：
+
+    --window-x / --window-y / --window-position x,y   设置窗口位置
+    --window-size w,h                                  设置窗口大小
+    --lock-window-position                             锁定位置（玩家仍可自由缩放）
+
+所有对窗口的修改都通过全新的 Panda3D WindowProperties 只请求原点或尺寸，
+不携带旧值，避免像 window.position = ... 那样把旧尺寸一并重新应用，
+导致玩家刚调整好的窗口大小被改回去。
 """
 
-import atexit
-import os
 import sys
-import tempfile
-import time
-from pathlib import Path
 
 from ursina import Vec2, application, window
-
-_SLOT_DIR = Path(tempfile.gettempdir()) / 'worldbox-window-slots'
 
 
 def parse_window_options(argv=None):
@@ -55,88 +56,65 @@ def parse_window_options(argv=None):
     return opts
 
 
-def _pid_alive(pid):
-    if pid <= 0:
+def _request_properties(origin=None, size=None):
+    """只请求给定的原点/尺寸，不携带其它窗口属性（尤其是旧尺寸）。"""
+    if application.window_type == 'none':
         return False
-    if sys.platform == 'win32':
-        import ctypes
-        handle = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)
-        if not handle:
-            return False
-        ctypes.windll.kernel32.CloseHandle(handle)
-        return True
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
+    base = application.base
+    if base is None or not getattr(base, 'win', None):
         return False
-    except PermissionError:
+    try:
+        from panda3d.core import WindowProperties
+        props = WindowProperties()
+        if origin is not None:
+            props.setOrigin(int(origin[0]), int(origin[1]))
+        if size is not None:
+            props.setSize(int(size[0]), int(size[1]))
+        base.win.requestProperties(props)
         return True
-    return True
-
-
-def acquire_slot():
-    """占用最小空闲实例槽位（0, 1, 2...），进程退出后自动释放。"""
-    try:
-        _SLOT_DIR.mkdir(parents=True, exist_ok=True)
-    except OSError:
-        return 0
-    pid = os.getpid()
-    for attempt in range(2):
-        try:
-            existing = list(_SLOT_DIR.iterdir())
-        except OSError:
-            return 0
-        for item in existing:
-            parts = item.name.split('.')
-            if len(parts) != 2 or not parts[0].isdigit() or not parts[1].isdigit():
-                continue
-            if not _pid_alive(int(parts[1])):
-                try:
-                    item.unlink()
-                except OSError:
-                    pass
-        used = {int(item.name.split('.')[0]) for item in _SLOT_DIR.iterdir()
-                if item.name.split('.')[0].isdigit() and len(item.name.split('.')) == 2}
-        slot = 0
-        while slot in used:
-            slot += 1
-        marker = _SLOT_DIR / f'{slot}.{pid}'
-        try:
-            marker.write_text(str(pid), encoding='ascii')
-            atexit.register(lambda p=marker: _unlink(p))
-            return slot
-        except OSError:
-            continue
-    return 0
-
-
-def _unlink(path):
-    try:
-        path.unlink()
-    except OSError:
-        pass
+    except Exception:
+        return False
 
 
 class WindowPlacement:
-    """记录目标窗口位置并在窗口被 Ursina/WM 复位时恢复。"""
+    """显式指定的窗口位置（以及可选的锁定）。默认什么都不做。"""
 
-    def __init__(self, x, y, lock=False):
-        self.x = int(x)
-        self.y = int(y)
+    def __init__(self, x=None, y=None, lock=False):
+        self.x = int(x) if x is not None else None
+        self.y = int(y) if y is not None else None
         self.lock = bool(lock)
         self._check_timer = 0.0
+        # 显式指定位置时，窗口刚创建可能还没映射完成，Ursina 的
+        # center_on_screen 请求会在之后生效；于是延后一次（仅在窗口就绪后）
+        # 应用用户明确要求的位置。默认无参数时 active=False，完全不干预。
+        self._startup_pending = self.x is not None and self.y is not None
+        self._startup_timer = 0.0
+        self._startup_delay = 0.15
+
+    @property
+    def active(self):
+        return self.x is not None and self.y is not None
 
     def apply(self):
-        if application.window_type == 'none':
+        """把窗口原点移动到目标位置；不触碰窗口尺寸。"""
+        if not self.active:
             return
-        try:
-            window.position = Vec2(self.x, self.y)
-        except Exception:
-            pass
+        _request_properties(origin=(self.x, self.y))
 
     def enforce(self, dt, force=False):
-        """周期性检查位置是否漂移；只在显式锁定时或 force 时复位。"""
-        if not (self.lock or force) or application.window_type == 'none':
+        """应用显式位置；仅在显式锁定时周期检查漂移。绝不修改尺寸。"""
+        if not self.active or application.window_type == 'none':
+            return
+        if self._startup_pending:
+            self._startup_timer += dt
+            if not force and self._startup_timer < self._startup_delay:
+                return
+            self._startup_pending = False
+            self._check_timer = 0.0
+            self.apply()
+            if not self.lock:
+                return
+        if not self.lock:
             return
         self._check_timer += dt
         if not force and self._check_timer < 0.5:
@@ -151,42 +129,36 @@ class WindowPlacement:
 
 
 def setup_window(argv=None):
-    """在 Ursina() 之后调用：返回 WindowPlacement 供每帧保持位置。"""
+    """在 Ursina() 之后调用：仅应用显式传入的窗口参数，返回 WindowPlacement。"""
     opts = parse_window_options(argv)
-    slot = acquire_slot()
-    monitor = getattr(window, 'main_monitor', None)
-    mon_x = int(monitor.x) if monitor else 0
-    mon_y = int(monitor.y) if monitor else 0
-    mon_w = int(monitor.width) if monitor else 1920
-    mon_h = int(monitor.height) if monitor else 1080
 
     if opts['size']:
         try:
-            window.size = Vec2(*opts['size'])
-        except Exception:
-            pass
-    elif slot > 0:
-        # 第二个及后续实例默认缩到半屏左右，避免完全遮挡第一个窗口
-        try:
-            window.size = Vec2(max(640, mon_w // 2 - 40),
-                               max(480, mon_h - 120))
+            _request_properties(size=opts['size'])
         except Exception:
             pass
 
-    if opts['x'] is not None or opts['y'] is not None:
+    x = opts['x']
+    y = opts['y']
+    if x is not None or y is not None:
         try:
             cur = window.position
         except Exception:
-            cur = Vec2(mon_x, mon_y)
-        x = opts['x'] if opts['x'] is not None else int(cur.x)
-        y = opts['y'] if opts['y'] is not None else int(cur.y)
+            cur = Vec2(0, 0)
+        x = x if x is not None else int(cur.x)
+        y = y if y is not None else int(cur.y)
+        placement = WindowPlacement(x, y, lock=opts['lock'])
+    elif opts['lock']:
+        # 只传了 --lock-window-position：锁定当前窗口位置
+        try:
+            cur = window.position
+            placement = WindowPlacement(int(cur.x), int(cur.y), lock=True)
+        except Exception:
+            placement = WindowPlacement(lock=False)
     else:
-        # 按槽位阶梯错开，保证两个未传参数的实例也能同时操作
-        x = mon_x + (slot * 60) % max(1, mon_w // 2)
-        y = mon_y + (slot * 48) % max(1, mon_h // 3)
+        # 默认完全不干预窗口位置与尺寸
+        placement = WindowPlacement(lock=False)
 
-    placement = WindowPlacement(x, y, lock=opts['lock'])
-    placement.apply()
     # 立即同步一次 UI 相机镜头：Ursina 把 ui_lens 的 film size 放在
     # aspectRatioChanged 事件里更新，若窗口尺寸未变或事件尚未触发，film
     # size 会停留在默认的 (1, 1)，导致整个 UI 被放大 20 倍。
@@ -194,10 +166,4 @@ def setup_window(argv=None):
         window.update_aspect_ratio()
     except Exception:
         pass
-    # Ursina 的 request_properties 是异步的，稍后再补一次以抵消 center_on_screen。
-    # 注意：不能用 accept('aspectRatioChanged', ...)，Panda3D 会替换 Ursina
-    # 已注册的 update_aspect_ratio 处理器，导致 UI 镜头永远不更新。
-    if application.base is not None:
-        application.base.doMethodLater(0.25, lambda _task: placement.apply(),
-                                       'worldbox_window_position')
     return placement

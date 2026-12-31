@@ -818,6 +818,7 @@ class Game:
             point = (mouse.x, mouse.y)
 
         # --- 统一鼠标分发：点击被 UI 消费后，本帧不再处理其它输入 ---
+        self.ui.update_hover(point)
         clicked = left_click or middle_click or right_click
         if clicked and self._dispatch_click(point, left_click, right_click):
             left_click = middle_click = right_click = False
@@ -964,16 +965,17 @@ class Game:
                 if 'enter' in just_pressed:
                     self.ui.adjust_setting(current_key, 1)
             else:
+                # 暂停菜单两列网格导航：上下在当前列循环，左右切到对面列
                 if 'up' in just_pressed:
-                    self.ui.menu_state['index'] = (
-                        self.ui.menu_state['index'] - 1) % len(self.ui.menu_buttons)
-                    self.ui.refresh_menu_highlight()
+                    self.ui.menu_nav(row_delta=-1)
                 if 'down' in just_pressed:
-                    self.ui.menu_state['index'] = (
-                        self.ui.menu_state['index'] + 1) % len(self.ui.menu_buttons)
-                    self.ui.refresh_menu_highlight()
+                    self.ui.menu_nav(row_delta=1)
+                if 'left' in just_pressed:
+                    self.ui.menu_nav(col_delta=-1)
+                if 'right' in just_pressed:
+                    self.ui.menu_nav(col_delta=1)
                 if 'enter' in just_pressed:
-                    self.ui.menu_buttons[self.ui.menu_state['index']].on_click()
+                    self.ui.menu_activate()
             keys = set()
             just_pressed = set()
 
