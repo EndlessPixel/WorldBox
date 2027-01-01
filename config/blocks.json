@@ -1731,5 +1731,5936 @@
       80
     ],
     "shape": "slab"
+  },
+  {
+    "id": "worldbox:oak_planks_stairs.block",
+    "name": "Oak Planks Stairs",
+    "color": [
+      162,
+      131,
+      79
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "oak_planks.png",
+      "bottom": "oak_planks.png",
+      "side": "oak_planks.png"
+    }
+  },
+  {
+    "id": "worldbox:spruce_planks_stairs.block",
+    "name": "Spruce Planks Stairs",
+    "color": [
+      115,
+      85,
+      49
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "spruce_planks.png",
+      "bottom": "spruce_planks.png",
+      "side": "spruce_planks.png"
+    }
+  },
+  {
+    "id": "worldbox:birch_planks_stairs.block",
+    "name": "Birch Planks Stairs",
+    "color": [
+      192,
+      175,
+      121
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "birch_planks.png",
+      "bottom": "birch_planks.png",
+      "side": "birch_planks.png"
+    }
+  },
+  {
+    "id": "worldbox:jungle_planks_stairs.block",
+    "name": "Jungle Planks Stairs",
+    "color": [
+      160,
+      115,
+      81
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "jungle_planks.png",
+      "bottom": "jungle_planks.png",
+      "side": "jungle_planks.png"
+    }
+  },
+  {
+    "id": "worldbox:acacia_planks_stairs.block",
+    "name": "Acacia Planks Stairs",
+    "color": [
+      168,
+      90,
+      50
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "acacia_planks.png",
+      "bottom": "acacia_planks.png",
+      "side": "acacia_planks.png"
+    }
+  },
+  {
+    "id": "worldbox:dark_oak_planks_stairs.block",
+    "name": "Dark Oak Planks Stairs",
+    "color": [
+      67,
+      43,
+      20
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "dark_oak_planks.png",
+      "bottom": "dark_oak_planks.png",
+      "side": "dark_oak_planks.png"
+    }
+  },
+  {
+    "id": "worldbox:mangrove_planks_stairs.block",
+    "name": "Mangrove Planks Stairs",
+    "color": [
+      118,
+      54,
+      49
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "mangrove_planks.png",
+      "bottom": "mangrove_planks.png",
+      "side": "mangrove_planks.png"
+    }
+  },
+  {
+    "id": "worldbox:cherry_planks_stairs.block",
+    "name": "Cherry Planks Stairs",
+    "color": [
+      227,
+      179,
+      173
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "cherry_planks.png",
+      "bottom": "cherry_planks.png",
+      "side": "cherry_planks.png"
+    }
+  },
+  {
+    "id": "worldbox:pale_oak_planks_stairs.block",
+    "name": "Pale Oak Planks Stairs",
+    "color": [
+      228,
+      218,
+      216
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "pale_oak_planks.png",
+      "bottom": "pale_oak_planks.png",
+      "side": "pale_oak_planks.png"
+    }
+  },
+  {
+    "id": "worldbox:poplar_planks_stairs.block",
+    "name": "Poplar Planks Stairs",
+    "color": [
+      150,
+      137,
+      127
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "poplar_planks.png",
+      "bottom": "poplar_planks.png",
+      "side": "poplar_planks.png"
+    }
+  },
+  {
+    "id": "worldbox:crimson_planks_stairs.block",
+    "name": "Crimson Planks Stairs",
+    "color": [
+      101,
+      49,
+      71
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "crimson_planks.png",
+      "bottom": "crimson_planks.png",
+      "side": "crimson_planks.png"
+    }
+  },
+  {
+    "id": "worldbox:warped_planks_stairs.block",
+    "name": "Warped Planks Stairs",
+    "color": [
+      43,
+      105,
+      99
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "warped_planks.png",
+      "bottom": "warped_planks.png",
+      "side": "warped_planks.png"
+    }
+  },
+  {
+    "id": "worldbox:bamboo_planks_stairs.block",
+    "name": "Bamboo Planks Stairs",
+    "color": [
+      193,
+      173,
+      80
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "bamboo_planks.png",
+      "bottom": "bamboo_planks.png",
+      "side": "bamboo_planks.png"
+    }
+  },
+  {
+    "id": "worldbox:bamboo_mosaic.block",
+    "name": "Bamboo Mosaic",
+    "color": [
+      190,
+      170,
+      78
+    ],
+    "textures": {
+      "top": "bamboo_mosaic.png",
+      "bottom": "bamboo_mosaic.png",
+      "side": "bamboo_mosaic.png"
+    }
+  },
+  {
+    "id": "worldbox:bamboo_mosaic_slab.block",
+    "name": "Bamboo Mosaic Slab",
+    "color": [
+      190,
+      170,
+      78
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "bamboo_mosaic.png",
+      "bottom": "bamboo_mosaic.png",
+      "side": "bamboo_mosaic.png"
+    }
+  },
+  {
+    "id": "worldbox:bamboo_mosaic_stairs.block",
+    "name": "Bamboo Mosaic Stairs",
+    "color": [
+      190,
+      170,
+      78
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "bamboo_mosaic.png",
+      "bottom": "bamboo_mosaic.png",
+      "side": "bamboo_mosaic.png"
+    }
+  },
+  {
+    "id": "worldbox:stone_stairs.block",
+    "name": "Stone Stairs",
+    "color": [
+      128,
+      128,
+      128
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "stone.png",
+      "bottom": "stone.png",
+      "side": "stone.png"
+    }
+  },
+  {
+    "id": "worldbox:cobblestone_stairs.block",
+    "name": "Cobblestone Stairs",
+    "color": [
+      100,
+      100,
+      100
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "cobblestone.png",
+      "bottom": "cobblestone.png",
+      "side": "cobblestone.png"
+    }
+  },
+  {
+    "id": "worldbox:mossy_cobblestone_stairs.block",
+    "name": "Mossy Cobblestone Stairs",
+    "color": [
+      100,
+      102,
+      90
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "mossy_cobblestone.png",
+      "bottom": "mossy_cobblestone.png",
+      "side": "mossy_cobblestone.png"
+    }
+  },
+  {
+    "id": "worldbox:smooth_stone.block",
+    "name": "Smooth Stone",
+    "color": [
+      158,
+      158,
+      158
+    ],
+    "textures": {
+      "top": "smooth_stone.png",
+      "bottom": "smooth_stone.png",
+      "side": "smooth_stone.png"
+    }
+  },
+  {
+    "id": "worldbox:smooth_stone_slab.block",
+    "name": "Smooth Stone Slab",
+    "color": [
+      158,
+      158,
+      158
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "smooth_stone.png",
+      "bottom": "smooth_stone.png",
+      "side": "smooth_stone_slab_side.png"
+    }
+  },
+  {
+    "id": "worldbox:granite.block",
+    "name": "Granite",
+    "color": [
+      149,
+      103,
+      85
+    ],
+    "textures": {
+      "top": "granite.png",
+      "bottom": "granite.png",
+      "side": "granite.png"
+    }
+  },
+  {
+    "id": "worldbox:granite_slab.block",
+    "name": "Granite Slab",
+    "color": [
+      149,
+      103,
+      85
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "granite.png",
+      "bottom": "granite.png",
+      "side": "granite.png"
+    }
+  },
+  {
+    "id": "worldbox:granite_stairs.block",
+    "name": "Granite Stairs",
+    "color": [
+      149,
+      103,
+      85
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "granite.png",
+      "bottom": "granite.png",
+      "side": "granite.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_granite.block",
+    "name": "Polished Granite",
+    "color": [
+      154,
+      106,
+      89
+    ],
+    "textures": {
+      "top": "polished_granite.png",
+      "bottom": "polished_granite.png",
+      "side": "polished_granite.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_granite_slab.block",
+    "name": "Polished Granite Slab",
+    "color": [
+      154,
+      106,
+      89
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "polished_granite.png",
+      "bottom": "polished_granite.png",
+      "side": "polished_granite.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_granite_stairs.block",
+    "name": "Polished Granite Stairs",
+    "color": [
+      154,
+      106,
+      89
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "polished_granite.png",
+      "bottom": "polished_granite.png",
+      "side": "polished_granite.png"
+    }
+  },
+  {
+    "id": "worldbox:diorite.block",
+    "name": "Diorite",
+    "color": [
+      188,
+      188,
+      188
+    ],
+    "textures": {
+      "top": "diorite.png",
+      "bottom": "diorite.png",
+      "side": "diorite.png"
+    }
+  },
+  {
+    "id": "worldbox:diorite_slab.block",
+    "name": "Diorite Slab",
+    "color": [
+      188,
+      188,
+      188
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "diorite.png",
+      "bottom": "diorite.png",
+      "side": "diorite.png"
+    }
+  },
+  {
+    "id": "worldbox:diorite_stairs.block",
+    "name": "Diorite Stairs",
+    "color": [
+      188,
+      188,
+      188
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "diorite.png",
+      "bottom": "diorite.png",
+      "side": "diorite.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_diorite.block",
+    "name": "Polished Diorite",
+    "color": [
+      192,
+      193,
+      194
+    ],
+    "textures": {
+      "top": "polished_diorite.png",
+      "bottom": "polished_diorite.png",
+      "side": "polished_diorite.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_diorite_slab.block",
+    "name": "Polished Diorite Slab",
+    "color": [
+      192,
+      193,
+      194
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "polished_diorite.png",
+      "bottom": "polished_diorite.png",
+      "side": "polished_diorite.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_diorite_stairs.block",
+    "name": "Polished Diorite Stairs",
+    "color": [
+      192,
+      193,
+      194
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "polished_diorite.png",
+      "bottom": "polished_diorite.png",
+      "side": "polished_diorite.png"
+    }
+  },
+  {
+    "id": "worldbox:andesite.block",
+    "name": "Andesite",
+    "color": [
+      136,
+      136,
+      136
+    ],
+    "textures": {
+      "top": "andesite.png",
+      "bottom": "andesite.png",
+      "side": "andesite.png"
+    }
+  },
+  {
+    "id": "worldbox:andesite_slab.block",
+    "name": "Andesite Slab",
+    "color": [
+      136,
+      136,
+      136
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "andesite.png",
+      "bottom": "andesite.png",
+      "side": "andesite.png"
+    }
+  },
+  {
+    "id": "worldbox:andesite_stairs.block",
+    "name": "Andesite Stairs",
+    "color": [
+      136,
+      136,
+      136
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "andesite.png",
+      "bottom": "andesite.png",
+      "side": "andesite.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_andesite.block",
+    "name": "Polished Andesite",
+    "color": [
+      132,
+      134,
+      133
+    ],
+    "textures": {
+      "top": "polished_andesite.png",
+      "bottom": "polished_andesite.png",
+      "side": "polished_andesite.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_andesite_slab.block",
+    "name": "Polished Andesite Slab",
+    "color": [
+      132,
+      134,
+      133
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "polished_andesite.png",
+      "bottom": "polished_andesite.png",
+      "side": "polished_andesite.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_andesite_stairs.block",
+    "name": "Polished Andesite Stairs",
+    "color": [
+      132,
+      134,
+      133
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "polished_andesite.png",
+      "bottom": "polished_andesite.png",
+      "side": "polished_andesite.png"
+    }
+  },
+  {
+    "id": "worldbox:sandstone.block",
+    "name": "Sandstone",
+    "color": [
+      216,
+      203,
+      155
+    ],
+    "textures": {
+      "top": "sandstone_top.png",
+      "bottom": "sandstone_bottom.png",
+      "side": "sandstone.png"
+    }
+  },
+  {
+    "id": "worldbox:sandstone_slab.block",
+    "name": "Sandstone Slab",
+    "color": [
+      216,
+      203,
+      155
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "sandstone_top.png",
+      "bottom": "sandstone_bottom.png",
+      "side": "sandstone.png"
+    }
+  },
+  {
+    "id": "worldbox:sandstone_stairs.block",
+    "name": "Sandstone Stairs",
+    "color": [
+      216,
+      203,
+      155
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "sandstone_top.png",
+      "bottom": "sandstone_bottom.png",
+      "side": "sandstone.png"
+    }
+  },
+  {
+    "id": "worldbox:cut_sandstone.block",
+    "name": "Cut Sandstone",
+    "color": [
+      217,
+      206,
+      159
+    ],
+    "textures": {
+      "top": "sandstone_top.png",
+      "bottom": "sandstone_top.png",
+      "side": "cut_sandstone.png"
+    }
+  },
+  {
+    "id": "worldbox:cut_sandstone_slab.block",
+    "name": "Cut Sandstone Slab",
+    "color": [
+      217,
+      206,
+      159
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "sandstone_top.png",
+      "bottom": "sandstone_top.png",
+      "side": "cut_sandstone.png"
+    }
+  },
+  {
+    "id": "worldbox:smooth_sandstone.block",
+    "name": "Smooth Sandstone",
+    "color": [
+      223,
+      214,
+      170
+    ],
+    "textures": {
+      "top": "sandstone_top.png",
+      "bottom": "sandstone_top.png",
+      "side": "sandstone_top.png"
+    }
+  },
+  {
+    "id": "worldbox:smooth_sandstone_slab.block",
+    "name": "Smooth Sandstone Slab",
+    "color": [
+      223,
+      214,
+      170
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "sandstone_top.png",
+      "bottom": "sandstone_top.png",
+      "side": "sandstone_top.png"
+    }
+  },
+  {
+    "id": "worldbox:smooth_sandstone_stairs.block",
+    "name": "Smooth Sandstone Stairs",
+    "color": [
+      223,
+      214,
+      170
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "sandstone_top.png",
+      "bottom": "sandstone_top.png",
+      "side": "sandstone_top.png"
+    }
+  },
+  {
+    "id": "worldbox:red_sandstone.block",
+    "name": "Red Sandstone",
+    "color": [
+      186,
+      99,
+      29
+    ],
+    "textures": {
+      "top": "red_sandstone_top.png",
+      "bottom": "red_sandstone_bottom.png",
+      "side": "red_sandstone.png"
+    }
+  },
+  {
+    "id": "worldbox:red_sandstone_slab.block",
+    "name": "Red Sandstone Slab",
+    "color": [
+      186,
+      99,
+      29
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "red_sandstone_top.png",
+      "bottom": "red_sandstone_bottom.png",
+      "side": "red_sandstone.png"
+    }
+  },
+  {
+    "id": "worldbox:red_sandstone_stairs.block",
+    "name": "Red Sandstone Stairs",
+    "color": [
+      186,
+      99,
+      29
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "red_sandstone_top.png",
+      "bottom": "red_sandstone_bottom.png",
+      "side": "red_sandstone.png"
+    }
+  },
+  {
+    "id": "worldbox:cut_red_sandstone.block",
+    "name": "Cut Red Sandstone",
+    "color": [
+      189,
+      101,
+      31
+    ],
+    "textures": {
+      "top": "red_sandstone_top.png",
+      "bottom": "red_sandstone_top.png",
+      "side": "cut_red_sandstone.png"
+    }
+  },
+  {
+    "id": "worldbox:cut_red_sandstone_slab.block",
+    "name": "Cut Red Sandstone Slab",
+    "color": [
+      189,
+      101,
+      31
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "red_sandstone_top.png",
+      "bottom": "red_sandstone_top.png",
+      "side": "cut_red_sandstone.png"
+    }
+  },
+  {
+    "id": "worldbox:smooth_red_sandstone.block",
+    "name": "Smooth Red Sandstone",
+    "color": [
+      181,
+      97,
+      31
+    ],
+    "textures": {
+      "top": "red_sandstone_top.png",
+      "bottom": "red_sandstone_top.png",
+      "side": "red_sandstone_top.png"
+    }
+  },
+  {
+    "id": "worldbox:smooth_red_sandstone_slab.block",
+    "name": "Smooth Red Sandstone Slab",
+    "color": [
+      181,
+      97,
+      31
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "red_sandstone_top.png",
+      "bottom": "red_sandstone_top.png",
+      "side": "red_sandstone_top.png"
+    }
+  },
+  {
+    "id": "worldbox:smooth_red_sandstone_stairs.block",
+    "name": "Smooth Red Sandstone Stairs",
+    "color": [
+      181,
+      97,
+      31
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "red_sandstone_top.png",
+      "bottom": "red_sandstone_top.png",
+      "side": "red_sandstone_top.png"
+    }
+  },
+  {
+    "id": "worldbox:calcite.block",
+    "name": "Calcite",
+    "color": [
+      223,
+      224,
+      220
+    ],
+    "textures": {
+      "top": "calcite.png",
+      "bottom": "calcite.png",
+      "side": "calcite.png"
+    }
+  },
+  {
+    "id": "worldbox:calcite_slab.block",
+    "name": "Calcite Slab",
+    "color": [
+      223,
+      224,
+      220
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "calcite.png",
+      "bottom": "calcite.png",
+      "side": "calcite.png"
+    }
+  },
+  {
+    "id": "worldbox:calcite_stairs.block",
+    "name": "Calcite Stairs",
+    "color": [
+      223,
+      224,
+      220
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "calcite.png",
+      "bottom": "calcite.png",
+      "side": "calcite.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_calcite.block",
+    "name": "Polished Calcite",
+    "color": [
+      217,
+      218,
+      217
+    ],
+    "textures": {
+      "top": "polished_calcite.png",
+      "bottom": "polished_calcite.png",
+      "side": "polished_calcite.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_calcite_slab.block",
+    "name": "Polished Calcite Slab",
+    "color": [
+      217,
+      218,
+      217
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "polished_calcite.png",
+      "bottom": "polished_calcite.png",
+      "side": "polished_calcite_slab_side.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_calcite_stairs.block",
+    "name": "Polished Calcite Stairs",
+    "color": [
+      217,
+      218,
+      217
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "polished_calcite.png",
+      "bottom": "polished_calcite.png",
+      "side": "polished_calcite.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_calcite_bricks.block",
+    "name": "Polished Calcite Bricks",
+    "color": [
+      212,
+      213,
+      212
+    ],
+    "textures": {
+      "top": "polished_calcite_bricks.png",
+      "bottom": "polished_calcite_bricks.png",
+      "side": "polished_calcite_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_calcite_bricks_slab.block",
+    "name": "Polished Calcite Bricks Slab",
+    "color": [
+      212,
+      213,
+      212
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "polished_calcite_bricks.png",
+      "bottom": "polished_calcite_bricks.png",
+      "side": "polished_calcite_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_calcite_bricks_stairs.block",
+    "name": "Polished Calcite Bricks Stairs",
+    "color": [
+      212,
+      213,
+      212
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "polished_calcite_bricks.png",
+      "bottom": "polished_calcite_bricks.png",
+      "side": "polished_calcite_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:bricks_stairs.block",
+    "name": "Bricks Stairs",
+    "color": [
+      156,
+      83,
+      62
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "bricks.png",
+      "bottom": "bricks.png",
+      "side": "bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:stone_bricks_stairs.block",
+    "name": "Stone Bricks Stairs",
+    "color": [
+      122,
+      122,
+      122
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "stone_bricks.png",
+      "bottom": "stone_bricks.png",
+      "side": "stone_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:mossy_stone_bricks_stairs.block",
+    "name": "Mossy Stone Bricks Stairs",
+    "color": [
+      120,
+      122,
+      110
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "mossy_stone_bricks.png",
+      "bottom": "mossy_stone_bricks.png",
+      "side": "mossy_stone_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:deepslate_bricks_stairs.block",
+    "name": "Deepslate Bricks Stairs",
+    "color": [
+      86,
+      86,
+      92
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "deepslate_bricks.png",
+      "bottom": "deepslate_bricks.png",
+      "side": "deepslate_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:cobbled_deepslate.block",
+    "name": "Cobbled Deepslate",
+    "color": [
+      77,
+      77,
+      80
+    ],
+    "textures": {
+      "top": "cobbled_deepslate.png",
+      "bottom": "cobbled_deepslate.png",
+      "side": "cobbled_deepslate.png"
+    }
+  },
+  {
+    "id": "worldbox:cobbled_deepslate_slab.block",
+    "name": "Cobbled Deepslate Slab",
+    "color": [
+      77,
+      77,
+      80
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "cobbled_deepslate.png",
+      "bottom": "cobbled_deepslate.png",
+      "side": "cobbled_deepslate.png"
+    }
+  },
+  {
+    "id": "worldbox:cobbled_deepslate_stairs.block",
+    "name": "Cobbled Deepslate Stairs",
+    "color": [
+      77,
+      77,
+      80
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "cobbled_deepslate.png",
+      "bottom": "cobbled_deepslate.png",
+      "side": "cobbled_deepslate.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_deepslate.block",
+    "name": "Polished Deepslate",
+    "color": [
+      72,
+      72,
+      73
+    ],
+    "textures": {
+      "top": "polished_deepslate.png",
+      "bottom": "polished_deepslate.png",
+      "side": "polished_deepslate.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_deepslate_slab.block",
+    "name": "Polished Deepslate Slab",
+    "color": [
+      72,
+      72,
+      73
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "polished_deepslate.png",
+      "bottom": "polished_deepslate.png",
+      "side": "polished_deepslate.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_deepslate_stairs.block",
+    "name": "Polished Deepslate Stairs",
+    "color": [
+      72,
+      72,
+      73
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "polished_deepslate.png",
+      "bottom": "polished_deepslate.png",
+      "side": "polished_deepslate.png"
+    }
+  },
+  {
+    "id": "worldbox:deepslate_tiles.block",
+    "name": "Deepslate Tiles",
+    "color": [
+      54,
+      54,
+      55
+    ],
+    "textures": {
+      "top": "deepslate_tiles.png",
+      "bottom": "deepslate_tiles.png",
+      "side": "deepslate_tiles.png"
+    }
+  },
+  {
+    "id": "worldbox:deepslate_tiles_slab.block",
+    "name": "Deepslate Tiles Slab",
+    "color": [
+      54,
+      54,
+      55
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "deepslate_tiles.png",
+      "bottom": "deepslate_tiles.png",
+      "side": "deepslate_tiles.png"
+    }
+  },
+  {
+    "id": "worldbox:deepslate_tiles_stairs.block",
+    "name": "Deepslate Tiles Stairs",
+    "color": [
+      54,
+      54,
+      55
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "deepslate_tiles.png",
+      "bottom": "deepslate_tiles.png",
+      "side": "deepslate_tiles.png"
+    }
+  },
+  {
+    "id": "worldbox:cracked_deepslate_bricks.block",
+    "name": "Cracked Deepslate Bricks",
+    "color": [
+      64,
+      64,
+      65
+    ],
+    "textures": {
+      "top": "cracked_deepslate_bricks.png",
+      "bottom": "cracked_deepslate_bricks.png",
+      "side": "cracked_deepslate_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:cracked_deepslate_tiles.block",
+    "name": "Cracked Deepslate Tiles",
+    "color": [
+      52,
+      52,
+      52
+    ],
+    "textures": {
+      "top": "cracked_deepslate_tiles.png",
+      "bottom": "cracked_deepslate_tiles.png",
+      "side": "cracked_deepslate_tiles.png"
+    }
+  },
+  {
+    "id": "worldbox:chiseled_deepslate.block",
+    "name": "Chiseled Deepslate",
+    "color": [
+      54,
+      54,
+      54
+    ],
+    "textures": {
+      "top": "chiseled_deepslate.png",
+      "bottom": "chiseled_deepslate.png",
+      "side": "chiseled_deepslate.png"
+    }
+  },
+  {
+    "id": "worldbox:mud_bricks.block",
+    "name": "Mud Bricks",
+    "color": [
+      137,
+      103,
+      79
+    ],
+    "textures": {
+      "top": "mud_bricks.png",
+      "bottom": "mud_bricks.png",
+      "side": "mud_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:mud_bricks_slab.block",
+    "name": "Mud Bricks Slab",
+    "color": [
+      137,
+      103,
+      79
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "mud_bricks.png",
+      "bottom": "mud_bricks.png",
+      "side": "mud_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:mud_bricks_stairs.block",
+    "name": "Mud Bricks Stairs",
+    "color": [
+      137,
+      103,
+      79
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "mud_bricks.png",
+      "bottom": "mud_bricks.png",
+      "side": "mud_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:packed_mud.block",
+    "name": "Packed Mud",
+    "color": [
+      142,
+      106,
+      79
+    ],
+    "textures": {
+      "top": "packed_mud.png",
+      "bottom": "packed_mud.png",
+      "side": "packed_mud.png"
+    }
+  },
+  {
+    "id": "worldbox:resin_bricks.block",
+    "name": "Resin Bricks",
+    "color": [
+      205,
+      88,
+      24
+    ],
+    "textures": {
+      "top": "resin_bricks.png",
+      "bottom": "resin_bricks.png",
+      "side": "resin_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:resin_bricks_slab.block",
+    "name": "Resin Bricks Slab",
+    "color": [
+      205,
+      88,
+      24
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "resin_bricks.png",
+      "bottom": "resin_bricks.png",
+      "side": "resin_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:resin_bricks_stairs.block",
+    "name": "Resin Bricks Stairs",
+    "color": [
+      205,
+      88,
+      24
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "resin_bricks.png",
+      "bottom": "resin_bricks.png",
+      "side": "resin_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:chiseled_resin_bricks.block",
+    "name": "Chiseled Resin Bricks",
+    "color": [
+      200,
+      84,
+      24
+    ],
+    "textures": {
+      "top": "chiseled_resin_bricks.png",
+      "bottom": "chiseled_resin_bricks.png",
+      "side": "chiseled_resin_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:snow_bricks.block",
+    "name": "Snow Bricks",
+    "color": [
+      238,
+      248,
+      248
+    ],
+    "textures": {
+      "top": "snow_bricks.png",
+      "bottom": "snow_bricks.png",
+      "side": "snow_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:snow_bricks_slab.block",
+    "name": "Snow Bricks Slab",
+    "color": [
+      238,
+      248,
+      248
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "snow_bricks.png",
+      "bottom": "snow_bricks.png",
+      "side": "snow_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:snow_bricks_stairs.block",
+    "name": "Snow Bricks Stairs",
+    "color": [
+      238,
+      248,
+      248
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "snow_bricks.png",
+      "bottom": "snow_bricks.png",
+      "side": "snow_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:packed_ice_bricks.block",
+    "name": "Packed Ice Bricks",
+    "color": [
+      133,
+      165,
+      237
+    ],
+    "textures": {
+      "top": "packed_ice_bricks.png",
+      "bottom": "packed_ice_bricks.png",
+      "side": "packed_ice_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:packed_ice_bricks_slab.block",
+    "name": "Packed Ice Bricks Slab",
+    "color": [
+      133,
+      165,
+      237
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "packed_ice_bricks.png",
+      "bottom": "packed_ice_bricks.png",
+      "side": "packed_ice_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:packed_ice_bricks_stairs.block",
+    "name": "Packed Ice Bricks Stairs",
+    "color": [
+      133,
+      165,
+      237
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "packed_ice_bricks.png",
+      "bottom": "packed_ice_bricks.png",
+      "side": "packed_ice_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:nether_bricks_stairs.block",
+    "name": "Nether Bricks Stairs",
+    "color": [
+      72,
+      38,
+      38
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "nether_bricks.png",
+      "bottom": "nether_bricks.png",
+      "side": "nether_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:red_nether_bricks.block",
+    "name": "Red Nether Bricks",
+    "color": [
+      69,
+      7,
+      9
+    ],
+    "textures": {
+      "top": "red_nether_bricks.png",
+      "bottom": "red_nether_bricks.png",
+      "side": "red_nether_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:red_nether_bricks_slab.block",
+    "name": "Red Nether Bricks Slab",
+    "color": [
+      69,
+      7,
+      9
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "red_nether_bricks.png",
+      "bottom": "red_nether_bricks.png",
+      "side": "red_nether_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:red_nether_bricks_stairs.block",
+    "name": "Red Nether Bricks Stairs",
+    "color": [
+      69,
+      7,
+      9
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "red_nether_bricks.png",
+      "bottom": "red_nether_bricks.png",
+      "side": "red_nether_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:cracked_nether_bricks.block",
+    "name": "Cracked Nether Bricks",
+    "color": [
+      40,
+      20,
+      23
+    ],
+    "textures": {
+      "top": "cracked_nether_bricks.png",
+      "bottom": "cracked_nether_bricks.png",
+      "side": "cracked_nether_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:chiseled_nether_bricks.block",
+    "name": "Chiseled Nether Bricks",
+    "color": [
+      45,
+      22,
+      27
+    ],
+    "textures": {
+      "top": "chiseled_nether_bricks.png",
+      "bottom": "chiseled_nether_bricks.png",
+      "side": "chiseled_nether_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:blackstone.block",
+    "name": "Blackstone",
+    "color": [
+      42,
+      35,
+      40
+    ],
+    "textures": {
+      "top": "blackstone_top.png",
+      "bottom": "blackstone_top.png",
+      "side": "blackstone.png"
+    }
+  },
+  {
+    "id": "worldbox:blackstone_slab.block",
+    "name": "Blackstone Slab",
+    "color": [
+      42,
+      35,
+      40
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "blackstone_top.png",
+      "bottom": "blackstone_top.png",
+      "side": "blackstone.png"
+    }
+  },
+  {
+    "id": "worldbox:blackstone_stairs.block",
+    "name": "Blackstone Stairs",
+    "color": [
+      42,
+      35,
+      40
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "blackstone_top.png",
+      "bottom": "blackstone_top.png",
+      "side": "blackstone.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_blackstone.block",
+    "name": "Polished Blackstone",
+    "color": [
+      53,
+      48,
+      56
+    ],
+    "textures": {
+      "top": "polished_blackstone.png",
+      "bottom": "polished_blackstone.png",
+      "side": "polished_blackstone.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_blackstone_slab.block",
+    "name": "Polished Blackstone Slab",
+    "color": [
+      53,
+      48,
+      56
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "polished_blackstone.png",
+      "bottom": "polished_blackstone.png",
+      "side": "polished_blackstone.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_blackstone_stairs.block",
+    "name": "Polished Blackstone Stairs",
+    "color": [
+      53,
+      48,
+      56
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "polished_blackstone.png",
+      "bottom": "polished_blackstone.png",
+      "side": "polished_blackstone.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_blackstone_bricks.block",
+    "name": "Polished Blackstone Bricks",
+    "color": [
+      48,
+      42,
+      49
+    ],
+    "textures": {
+      "top": "polished_blackstone_bricks.png",
+      "bottom": "polished_blackstone_bricks.png",
+      "side": "polished_blackstone_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_blackstone_bricks_slab.block",
+    "name": "Polished Blackstone Bricks Slab",
+    "color": [
+      48,
+      42,
+      49
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "polished_blackstone_bricks.png",
+      "bottom": "polished_blackstone_bricks.png",
+      "side": "polished_blackstone_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_blackstone_bricks_stairs.block",
+    "name": "Polished Blackstone Bricks Stairs",
+    "color": [
+      48,
+      42,
+      49
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "polished_blackstone_bricks.png",
+      "bottom": "polished_blackstone_bricks.png",
+      "side": "polished_blackstone_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:cracked_polished_blackstone_bricks.block",
+    "name": "Cracked Polished Blackstone Bricks",
+    "color": [
+      44,
+      37,
+      43
+    ],
+    "textures": {
+      "top": "cracked_polished_blackstone_bricks.png",
+      "bottom": "cracked_polished_blackstone_bricks.png",
+      "side": "cracked_polished_blackstone_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:chiseled_polished_blackstone.block",
+    "name": "Chiseled Polished Blackstone",
+    "color": [
+      53,
+      48,
+      56
+    ],
+    "textures": {
+      "top": "chiseled_polished_blackstone.png",
+      "bottom": "chiseled_polished_blackstone.png",
+      "side": "chiseled_polished_blackstone.png"
+    }
+  },
+  {
+    "id": "worldbox:gilded_blackstone.block",
+    "name": "Gilded Blackstone",
+    "color": [
+      55,
+      42,
+      38
+    ],
+    "textures": {
+      "top": "gilded_blackstone.png",
+      "bottom": "gilded_blackstone.png",
+      "side": "gilded_blackstone.png"
+    }
+  },
+  {
+    "id": "worldbox:end_stone_bricks_stairs.block",
+    "name": "End Stone Bricks Stairs",
+    "color": [
+      219,
+      213,
+      161
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "end_stone_bricks.png",
+      "bottom": "end_stone_bricks.png",
+      "side": "end_stone_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:purpur_block.block",
+    "name": "Purpur Block",
+    "color": [
+      169,
+      125,
+      169
+    ],
+    "textures": {
+      "top": "purpur_block.png",
+      "bottom": "purpur_block.png",
+      "side": "purpur_block.png"
+    }
+  },
+  {
+    "id": "worldbox:purpur_block_slab.block",
+    "name": "Purpur Block Slab",
+    "color": [
+      169,
+      125,
+      169
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "purpur_block.png",
+      "bottom": "purpur_block.png",
+      "side": "purpur_block.png"
+    }
+  },
+  {
+    "id": "worldbox:purpur_block_stairs.block",
+    "name": "Purpur Block Stairs",
+    "color": [
+      169,
+      125,
+      169
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "purpur_block.png",
+      "bottom": "purpur_block.png",
+      "side": "purpur_block.png"
+    }
+  },
+  {
+    "id": "worldbox:quartz_block.block",
+    "name": "Block of Quartz",
+    "color": [
+      235,
+      229,
+      222
+    ],
+    "textures": {
+      "top": "quartz_block_top.png",
+      "bottom": "quartz_block_top.png",
+      "side": "quartz_block_side.png"
+    }
+  },
+  {
+    "id": "worldbox:quartz_block_slab.block",
+    "name": "Block of Quartz Slab",
+    "color": [
+      235,
+      229,
+      222
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "quartz_block_top.png",
+      "bottom": "quartz_block_top.png",
+      "side": "quartz_block_side.png"
+    }
+  },
+  {
+    "id": "worldbox:quartz_block_stairs.block",
+    "name": "Block of Quartz Stairs",
+    "color": [
+      235,
+      229,
+      222
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "quartz_block_top.png",
+      "bottom": "quartz_block_top.png",
+      "side": "quartz_block_side.png"
+    }
+  },
+  {
+    "id": "worldbox:smooth_quartz.block",
+    "name": "Smooth Quartz Block",
+    "color": [
+      236,
+      230,
+      223
+    ],
+    "textures": {
+      "top": "quartz_block_bottom.png",
+      "bottom": "quartz_block_bottom.png",
+      "side": "quartz_block_bottom.png"
+    }
+  },
+  {
+    "id": "worldbox:smooth_quartz_slab.block",
+    "name": "Smooth Quartz Block Slab",
+    "color": [
+      236,
+      230,
+      223
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "quartz_block_bottom.png",
+      "bottom": "quartz_block_bottom.png",
+      "side": "quartz_block_bottom.png"
+    }
+  },
+  {
+    "id": "worldbox:smooth_quartz_stairs.block",
+    "name": "Smooth Quartz Block Stairs",
+    "color": [
+      236,
+      230,
+      223
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "quartz_block_bottom.png",
+      "bottom": "quartz_block_bottom.png",
+      "side": "quartz_block_bottom.png"
+    }
+  },
+  {
+    "id": "worldbox:quartz_bricks.block",
+    "name": "Quartz Bricks",
+    "color": [
+      234,
+      229,
+      221
+    ],
+    "textures": {
+      "top": "quartz_bricks.png",
+      "bottom": "quartz_bricks.png",
+      "side": "quartz_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:chiseled_quartz_block.block",
+    "name": "Chiseled Quartz Block",
+    "color": [
+      231,
+      226,
+      218
+    ],
+    "textures": {
+      "top": "chiseled_quartz_block_top.png",
+      "bottom": "chiseled_quartz_block_top.png",
+      "side": "chiseled_quartz_block.png"
+    }
+  },
+  {
+    "id": "worldbox:prismarine.block",
+    "name": "Prismarine",
+    "color": [
+      99,
+      156,
+      151
+    ],
+    "textures": {
+      "top": "prismarine.png",
+      "bottom": "prismarine.png",
+      "side": "prismarine.png"
+    }
+  },
+  {
+    "id": "worldbox:prismarine_slab.block",
+    "name": "Prismarine Slab",
+    "color": [
+      99,
+      156,
+      151
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "prismarine.png",
+      "bottom": "prismarine.png",
+      "side": "prismarine.png"
+    }
+  },
+  {
+    "id": "worldbox:prismarine_stairs.block",
+    "name": "Prismarine Stairs",
+    "color": [
+      99,
+      156,
+      151
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "prismarine.png",
+      "bottom": "prismarine.png",
+      "side": "prismarine.png"
+    }
+  },
+  {
+    "id": "worldbox:prismarine_bricks.block",
+    "name": "Prismarine Bricks",
+    "color": [
+      99,
+      171,
+      158
+    ],
+    "textures": {
+      "top": "prismarine_bricks.png",
+      "bottom": "prismarine_bricks.png",
+      "side": "prismarine_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:prismarine_bricks_slab.block",
+    "name": "Prismarine Bricks Slab",
+    "color": [
+      99,
+      171,
+      158
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "prismarine_bricks.png",
+      "bottom": "prismarine_bricks.png",
+      "side": "prismarine_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:prismarine_bricks_stairs.block",
+    "name": "Prismarine Bricks Stairs",
+    "color": [
+      99,
+      171,
+      158
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "prismarine_bricks.png",
+      "bottom": "prismarine_bricks.png",
+      "side": "prismarine_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:dark_prismarine.block",
+    "name": "Dark Prismarine",
+    "color": [
+      51,
+      91,
+      75
+    ],
+    "textures": {
+      "top": "dark_prismarine.png",
+      "bottom": "dark_prismarine.png",
+      "side": "dark_prismarine.png"
+    }
+  },
+  {
+    "id": "worldbox:dark_prismarine_slab.block",
+    "name": "Dark Prismarine Slab",
+    "color": [
+      51,
+      91,
+      75
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "dark_prismarine.png",
+      "bottom": "dark_prismarine.png",
+      "side": "dark_prismarine.png"
+    }
+  },
+  {
+    "id": "worldbox:dark_prismarine_stairs.block",
+    "name": "Dark Prismarine Stairs",
+    "color": [
+      51,
+      91,
+      75
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "dark_prismarine.png",
+      "bottom": "dark_prismarine.png",
+      "side": "dark_prismarine.png"
+    }
+  },
+  {
+    "id": "worldbox:tuff.block",
+    "name": "Tuff",
+    "color": [
+      108,
+      109,
+      102
+    ],
+    "textures": {
+      "top": "tuff.png",
+      "bottom": "tuff.png",
+      "side": "tuff.png"
+    }
+  },
+  {
+    "id": "worldbox:tuff_slab.block",
+    "name": "Tuff Slab",
+    "color": [
+      108,
+      109,
+      102
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "tuff.png",
+      "bottom": "tuff.png",
+      "side": "tuff.png"
+    }
+  },
+  {
+    "id": "worldbox:tuff_stairs.block",
+    "name": "Tuff Stairs",
+    "color": [
+      108,
+      109,
+      102
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "tuff.png",
+      "bottom": "tuff.png",
+      "side": "tuff.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_tuff.block",
+    "name": "Polished Tuff",
+    "color": [
+      97,
+      104,
+      99
+    ],
+    "textures": {
+      "top": "polished_tuff.png",
+      "bottom": "polished_tuff.png",
+      "side": "polished_tuff.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_tuff_slab.block",
+    "name": "Polished Tuff Slab",
+    "color": [
+      97,
+      104,
+      99
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "polished_tuff.png",
+      "bottom": "polished_tuff.png",
+      "side": "polished_tuff.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_tuff_stairs.block",
+    "name": "Polished Tuff Stairs",
+    "color": [
+      97,
+      104,
+      99
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "polished_tuff.png",
+      "bottom": "polished_tuff.png",
+      "side": "polished_tuff.png"
+    }
+  },
+  {
+    "id": "worldbox:tuff_bricks.block",
+    "name": "Tuff Bricks",
+    "color": [
+      98,
+      102,
+      95
+    ],
+    "textures": {
+      "top": "tuff_bricks.png",
+      "bottom": "tuff_bricks.png",
+      "side": "tuff_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:tuff_bricks_slab.block",
+    "name": "Tuff Bricks Slab",
+    "color": [
+      98,
+      102,
+      95
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "tuff_bricks.png",
+      "bottom": "tuff_bricks.png",
+      "side": "tuff_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:tuff_bricks_stairs.block",
+    "name": "Tuff Bricks Stairs",
+    "color": [
+      98,
+      102,
+      95
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "tuff_bricks.png",
+      "bottom": "tuff_bricks.png",
+      "side": "tuff_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:chiseled_tuff.block",
+    "name": "Chiseled Tuff",
+    "color": [
+      89,
+      94,
+      86
+    ],
+    "textures": {
+      "top": "chiseled_tuff_top.png",
+      "bottom": "chiseled_tuff_top.png",
+      "side": "chiseled_tuff.png"
+    }
+  },
+  {
+    "id": "worldbox:chiseled_tuff_bricks.block",
+    "name": "Chiseled Tuff Bricks",
+    "color": [
+      98,
+      103,
+      95
+    ],
+    "textures": {
+      "top": "chiseled_tuff_bricks_top.png",
+      "bottom": "chiseled_tuff_bricks_top.png",
+      "side": "chiseled_tuff_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:cinnabar.block",
+    "name": "Cinnabar",
+    "color": [
+      151,
+      82,
+      78
+    ],
+    "textures": {
+      "top": "cinnabar.png",
+      "bottom": "cinnabar.png",
+      "side": "cinnabar.png"
+    }
+  },
+  {
+    "id": "worldbox:cinnabar_slab.block",
+    "name": "Cinnabar Slab",
+    "color": [
+      151,
+      82,
+      78
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "cinnabar.png",
+      "bottom": "cinnabar.png",
+      "side": "cinnabar.png"
+    }
+  },
+  {
+    "id": "worldbox:cinnabar_stairs.block",
+    "name": "Cinnabar Stairs",
+    "color": [
+      151,
+      82,
+      78
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "cinnabar.png",
+      "bottom": "cinnabar.png",
+      "side": "cinnabar.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_cinnabar.block",
+    "name": "Polished Cinnabar",
+    "color": [
+      152,
+      57,
+      55
+    ],
+    "textures": {
+      "top": "polished_cinnabar.png",
+      "bottom": "polished_cinnabar.png",
+      "side": "polished_cinnabar.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_cinnabar_slab.block",
+    "name": "Polished Cinnabar Slab",
+    "color": [
+      152,
+      57,
+      55
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "polished_cinnabar.png",
+      "bottom": "polished_cinnabar.png",
+      "side": "polished_cinnabar.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_cinnabar_stairs.block",
+    "name": "Polished Cinnabar Stairs",
+    "color": [
+      152,
+      57,
+      55
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "polished_cinnabar.png",
+      "bottom": "polished_cinnabar.png",
+      "side": "polished_cinnabar.png"
+    }
+  },
+  {
+    "id": "worldbox:cinnabar_bricks.block",
+    "name": "Cinnabar Bricks",
+    "color": [
+      148,
+      55,
+      53
+    ],
+    "textures": {
+      "top": "cinnabar_bricks.png",
+      "bottom": "cinnabar_bricks.png",
+      "side": "cinnabar_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:cinnabar_bricks_slab.block",
+    "name": "Cinnabar Bricks Slab",
+    "color": [
+      148,
+      55,
+      53
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "cinnabar_bricks.png",
+      "bottom": "cinnabar_bricks.png",
+      "side": "cinnabar_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:cinnabar_bricks_stairs.block",
+    "name": "Cinnabar Bricks Stairs",
+    "color": [
+      148,
+      55,
+      53
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "cinnabar_bricks.png",
+      "bottom": "cinnabar_bricks.png",
+      "side": "cinnabar_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:chiseled_cinnabar.block",
+    "name": "Chiseled Cinnabar",
+    "color": [
+      146,
+      55,
+      54
+    ],
+    "textures": {
+      "top": "chiseled_cinnabar.png",
+      "bottom": "chiseled_cinnabar.png",
+      "side": "chiseled_cinnabar.png"
+    }
+  },
+  {
+    "id": "worldbox:sulfur.block",
+    "name": "Sulfur Block",
+    "color": [
+      189,
+      175,
+      101
+    ],
+    "textures": {
+      "top": "sulfur.png",
+      "bottom": "sulfur.png",
+      "side": "sulfur.png"
+    }
+  },
+  {
+    "id": "worldbox:sulfur_slab.block",
+    "name": "Sulfur Block Slab",
+    "color": [
+      189,
+      175,
+      101
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "sulfur.png",
+      "bottom": "sulfur.png",
+      "side": "sulfur.png"
+    }
+  },
+  {
+    "id": "worldbox:sulfur_stairs.block",
+    "name": "Sulfur Block Stairs",
+    "color": [
+      189,
+      175,
+      101
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "sulfur.png",
+      "bottom": "sulfur.png",
+      "side": "sulfur.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_sulfur.block",
+    "name": "Polished Sulfur",
+    "color": [
+      188,
+      170,
+      91
+    ],
+    "textures": {
+      "top": "polished_sulfur.png",
+      "bottom": "polished_sulfur.png",
+      "side": "polished_sulfur.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_sulfur_slab.block",
+    "name": "Polished Sulfur Slab",
+    "color": [
+      188,
+      170,
+      91
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "polished_sulfur.png",
+      "bottom": "polished_sulfur.png",
+      "side": "polished_sulfur.png"
+    }
+  },
+  {
+    "id": "worldbox:polished_sulfur_stairs.block",
+    "name": "Polished Sulfur Stairs",
+    "color": [
+      188,
+      170,
+      91
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "polished_sulfur.png",
+      "bottom": "polished_sulfur.png",
+      "side": "polished_sulfur.png"
+    }
+  },
+  {
+    "id": "worldbox:sulfur_bricks.block",
+    "name": "Sulfur Bricks",
+    "color": [
+      186,
+      167,
+      91
+    ],
+    "textures": {
+      "top": "sulfur_bricks.png",
+      "bottom": "sulfur_bricks.png",
+      "side": "sulfur_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:sulfur_bricks_slab.block",
+    "name": "Sulfur Bricks Slab",
+    "color": [
+      186,
+      167,
+      91
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "sulfur_bricks.png",
+      "bottom": "sulfur_bricks.png",
+      "side": "sulfur_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:sulfur_bricks_stairs.block",
+    "name": "Sulfur Bricks Stairs",
+    "color": [
+      186,
+      167,
+      91
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "sulfur_bricks.png",
+      "bottom": "sulfur_bricks.png",
+      "side": "sulfur_bricks.png"
+    }
+  },
+  {
+    "id": "worldbox:copper_block.block",
+    "name": "Block of Copper",
+    "color": [
+      192,
+      107,
+      79
+    ],
+    "textures": {
+      "top": "copper_block.png",
+      "bottom": "copper_block.png",
+      "side": "copper_block.png"
+    }
+  },
+  {
+    "id": "worldbox:exposed_copper.block",
+    "name": "Exposed Copper",
+    "color": [
+      161,
+      125,
+      103
+    ],
+    "textures": {
+      "top": "exposed_copper.png",
+      "bottom": "exposed_copper.png",
+      "side": "exposed_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:weathered_copper.block",
+    "name": "Weathered Copper",
+    "color": [
+      108,
+      153,
+      110
+    ],
+    "textures": {
+      "top": "weathered_copper.png",
+      "bottom": "weathered_copper.png",
+      "side": "weathered_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:oxidized_copper.block",
+    "name": "Oxidized Copper",
+    "color": [
+      82,
+      162,
+      132
+    ],
+    "textures": {
+      "top": "oxidized_copper.png",
+      "bottom": "oxidized_copper.png",
+      "side": "oxidized_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:waxed_copper_block.block",
+    "name": "Waxed Block of Copper",
+    "color": [
+      192,
+      107,
+      79
+    ],
+    "textures": {
+      "top": "copper_block.png",
+      "bottom": "copper_block.png",
+      "side": "copper_block.png"
+    }
+  },
+  {
+    "id": "worldbox:waxed_exposed_copper.block",
+    "name": "Waxed Exposed Copper",
+    "color": [
+      161,
+      125,
+      103
+    ],
+    "textures": {
+      "top": "exposed_copper.png",
+      "bottom": "exposed_copper.png",
+      "side": "exposed_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:waxed_weathered_copper.block",
+    "name": "Waxed Weathered Copper",
+    "color": [
+      108,
+      153,
+      110
+    ],
+    "textures": {
+      "top": "weathered_copper.png",
+      "bottom": "weathered_copper.png",
+      "side": "weathered_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:waxed_oxidized_copper.block",
+    "name": "Waxed Oxidized Copper",
+    "color": [
+      82,
+      162,
+      132
+    ],
+    "textures": {
+      "top": "oxidized_copper.png",
+      "bottom": "oxidized_copper.png",
+      "side": "oxidized_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:cut_copper.block",
+    "name": "Cut Copper",
+    "color": [
+      191,
+      106,
+      80
+    ],
+    "textures": {
+      "top": "cut_copper.png",
+      "bottom": "cut_copper.png",
+      "side": "cut_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:cut_copper_slab.block",
+    "name": "Cut Copper Slab",
+    "color": [
+      191,
+      106,
+      80
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "cut_copper.png",
+      "bottom": "cut_copper.png",
+      "side": "cut_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:cut_copper_stairs.block",
+    "name": "Cut Copper Stairs",
+    "color": [
+      191,
+      106,
+      80
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "cut_copper.png",
+      "bottom": "cut_copper.png",
+      "side": "cut_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:exposed_cut_copper.block",
+    "name": "Exposed Cut Copper",
+    "color": [
+      154,
+      121,
+      101
+    ],
+    "textures": {
+      "top": "exposed_cut_copper.png",
+      "bottom": "exposed_cut_copper.png",
+      "side": "exposed_cut_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:exposed_cut_copper_slab.block",
+    "name": "Exposed Cut Copper Slab",
+    "color": [
+      154,
+      121,
+      101
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "exposed_cut_copper.png",
+      "bottom": "exposed_cut_copper.png",
+      "side": "exposed_cut_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:exposed_cut_copper_stairs.block",
+    "name": "Exposed Cut Copper Stairs",
+    "color": [
+      154,
+      121,
+      101
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "exposed_cut_copper.png",
+      "bottom": "exposed_cut_copper.png",
+      "side": "exposed_cut_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:weathered_cut_copper.block",
+    "name": "Weathered Cut Copper",
+    "color": [
+      109,
+      145,
+      107
+    ],
+    "textures": {
+      "top": "weathered_cut_copper.png",
+      "bottom": "weathered_cut_copper.png",
+      "side": "weathered_cut_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:weathered_cut_copper_slab.block",
+    "name": "Weathered Cut Copper Slab",
+    "color": [
+      109,
+      145,
+      107
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "weathered_cut_copper.png",
+      "bottom": "weathered_cut_copper.png",
+      "side": "weathered_cut_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:weathered_cut_copper_stairs.block",
+    "name": "Weathered Cut Copper Stairs",
+    "color": [
+      109,
+      145,
+      107
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "weathered_cut_copper.png",
+      "bottom": "weathered_cut_copper.png",
+      "side": "weathered_cut_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:oxidized_cut_copper.block",
+    "name": "Oxidized Cut Copper",
+    "color": [
+      79,
+      153,
+      126
+    ],
+    "textures": {
+      "top": "oxidized_cut_copper.png",
+      "bottom": "oxidized_cut_copper.png",
+      "side": "oxidized_cut_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:oxidized_cut_copper_slab.block",
+    "name": "Oxidized Cut Copper Slab",
+    "color": [
+      79,
+      153,
+      126
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "oxidized_cut_copper.png",
+      "bottom": "oxidized_cut_copper.png",
+      "side": "oxidized_cut_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:oxidized_cut_copper_stairs.block",
+    "name": "Oxidized Cut Copper Stairs",
+    "color": [
+      79,
+      153,
+      126
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "oxidized_cut_copper.png",
+      "bottom": "oxidized_cut_copper.png",
+      "side": "oxidized_cut_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:waxed_cut_copper.block",
+    "name": "Waxed Cut Copper",
+    "color": [
+      191,
+      106,
+      80
+    ],
+    "textures": {
+      "top": "cut_copper.png",
+      "bottom": "cut_copper.png",
+      "side": "cut_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:waxed_cut_copper_slab.block",
+    "name": "Waxed Cut Copper Slab",
+    "color": [
+      191,
+      106,
+      80
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "cut_copper.png",
+      "bottom": "cut_copper.png",
+      "side": "cut_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:waxed_cut_copper_stairs.block",
+    "name": "Waxed Cut Copper Stairs",
+    "color": [
+      191,
+      106,
+      80
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "cut_copper.png",
+      "bottom": "cut_copper.png",
+      "side": "cut_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:waxed_exposed_cut_copper.block",
+    "name": "Waxed Exposed Cut Copper",
+    "color": [
+      154,
+      121,
+      101
+    ],
+    "textures": {
+      "top": "exposed_cut_copper.png",
+      "bottom": "exposed_cut_copper.png",
+      "side": "exposed_cut_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:waxed_exposed_cut_copper_slab.block",
+    "name": "Waxed Exposed Cut Copper Slab",
+    "color": [
+      154,
+      121,
+      101
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "exposed_cut_copper.png",
+      "bottom": "exposed_cut_copper.png",
+      "side": "exposed_cut_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:waxed_exposed_cut_copper_stairs.block",
+    "name": "Waxed Exposed Cut Copper Stairs",
+    "color": [
+      154,
+      121,
+      101
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "exposed_cut_copper.png",
+      "bottom": "exposed_cut_copper.png",
+      "side": "exposed_cut_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:waxed_weathered_cut_copper.block",
+    "name": "Waxed Weathered Cut Copper",
+    "color": [
+      109,
+      145,
+      107
+    ],
+    "textures": {
+      "top": "weathered_cut_copper.png",
+      "bottom": "weathered_cut_copper.png",
+      "side": "weathered_cut_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:waxed_weathered_cut_copper_slab.block",
+    "name": "Waxed Weathered Cut Copper Slab",
+    "color": [
+      109,
+      145,
+      107
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "weathered_cut_copper.png",
+      "bottom": "weathered_cut_copper.png",
+      "side": "weathered_cut_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:waxed_weathered_cut_copper_stairs.block",
+    "name": "Waxed Weathered Cut Copper Stairs",
+    "color": [
+      109,
+      145,
+      107
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "weathered_cut_copper.png",
+      "bottom": "weathered_cut_copper.png",
+      "side": "weathered_cut_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:waxed_oxidized_cut_copper.block",
+    "name": "Waxed Oxidized Cut Copper",
+    "color": [
+      79,
+      153,
+      126
+    ],
+    "textures": {
+      "top": "oxidized_cut_copper.png",
+      "bottom": "oxidized_cut_copper.png",
+      "side": "oxidized_cut_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:waxed_oxidized_cut_copper_slab.block",
+    "name": "Waxed Oxidized Cut Copper Slab",
+    "color": [
+      79,
+      153,
+      126
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "oxidized_cut_copper.png",
+      "bottom": "oxidized_cut_copper.png",
+      "side": "oxidized_cut_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:waxed_oxidized_cut_copper_stairs.block",
+    "name": "Waxed Oxidized Cut Copper Stairs",
+    "color": [
+      79,
+      153,
+      126
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "oxidized_cut_copper.png",
+      "bottom": "oxidized_cut_copper.png",
+      "side": "oxidized_cut_copper.png"
+    }
+  },
+  {
+    "id": "worldbox:coal_block.block",
+    "name": "Block of Coal",
+    "color": [
+      16,
+      15,
+      15
+    ],
+    "textures": {
+      "top": "coal_block.png",
+      "bottom": "coal_block.png",
+      "side": "coal_block.png"
+    }
+  },
+  {
+    "id": "worldbox:iron_block.block",
+    "name": "Block of Iron",
+    "color": [
+      220,
+      220,
+      220
+    ],
+    "textures": {
+      "top": "iron_block.png",
+      "bottom": "iron_block.png",
+      "side": "iron_block.png"
+    }
+  },
+  {
+    "id": "worldbox:gold_block.block",
+    "name": "Block of Gold",
+    "color": [
+      246,
+      208,
+      61
+    ],
+    "textures": {
+      "top": "gold_block.png",
+      "bottom": "gold_block.png",
+      "side": "gold_block.png"
+    }
+  },
+  {
+    "id": "worldbox:diamond_block.block",
+    "name": "Block of Diamond",
+    "color": [
+      98,
+      237,
+      228
+    ],
+    "textures": {
+      "top": "diamond_block.png",
+      "bottom": "diamond_block.png",
+      "side": "diamond_block.png"
+    }
+  },
+  {
+    "id": "worldbox:emerald_block.block",
+    "name": "Block of Emerald",
+    "color": [
+      42,
+      203,
+      87
+    ],
+    "textures": {
+      "top": "emerald_block.png",
+      "bottom": "emerald_block.png",
+      "side": "emerald_block.png"
+    }
+  },
+  {
+    "id": "worldbox:lapis_block.block",
+    "name": "Lapis Lazuli Block",
+    "color": [
+      30,
+      67,
+      140
+    ],
+    "textures": {
+      "top": "lapis_block.png",
+      "bottom": "lapis_block.png",
+      "side": "lapis_block.png"
+    }
+  },
+  {
+    "id": "worldbox:redstone_block.block",
+    "name": "Block of Redstone",
+    "color": [
+      175,
+      24,
+      5
+    ],
+    "textures": {
+      "top": "redstone_block.png",
+      "bottom": "redstone_block.png",
+      "side": "redstone_block.png"
+    }
+  },
+  {
+    "id": "worldbox:netherite_block.block",
+    "name": "Block of Netherite",
+    "color": [
+      66,
+      61,
+      63
+    ],
+    "textures": {
+      "top": "netherite_block.png",
+      "bottom": "netherite_block.png",
+      "side": "netherite_block.png"
+    }
+  },
+  {
+    "id": "worldbox:amethyst_block.block",
+    "name": "Amethyst Block",
+    "color": [
+      133,
+      97,
+      191
+    ],
+    "textures": {
+      "top": "amethyst_block.png",
+      "bottom": "amethyst_block.png",
+      "side": "amethyst_block.png"
+    }
+  },
+  {
+    "id": "worldbox:glowstone.block",
+    "name": "Glowstone",
+    "color": [
+      171,
+      131,
+      84
+    ],
+    "textures": {
+      "top": "glowstone.png",
+      "bottom": "glowstone.png",
+      "side": "glowstone.png"
+    }
+  },
+  {
+    "id": "worldbox:sea_lantern.block",
+    "name": "Sea Lantern",
+    "color": [
+      172,
+      199,
+      190
+    ],
+    "textures": {
+      "top": "sea_lantern.png",
+      "bottom": "sea_lantern.png",
+      "side": "sea_lantern.png"
+    }
+  },
+  {
+    "id": "worldbox:shroomlight.block",
+    "name": "Shroomlight",
+    "color": [
+      240,
+      146,
+      70
+    ],
+    "textures": {
+      "top": "shroomlight.png",
+      "bottom": "shroomlight.png",
+      "side": "shroomlight.png"
+    }
+  },
+  {
+    "id": "worldbox:crying_obsidian.block",
+    "name": "Crying Obsidian",
+    "color": [
+      32,
+      10,
+      60
+    ],
+    "textures": {
+      "top": "crying_obsidian.png",
+      "bottom": "crying_obsidian.png",
+      "side": "crying_obsidian.png"
+    }
+  },
+  {
+    "id": "worldbox:packed_ice.block",
+    "name": "Packed Ice",
+    "color": [
+      141,
+      180,
+      250
+    ],
+    "textures": {
+      "top": "packed_ice.png",
+      "bottom": "packed_ice.png",
+      "side": "packed_ice.png"
+    }
+  },
+  {
+    "id": "worldbox:blue_ice.block",
+    "name": "Blue Ice",
+    "color": [
+      116,
+      167,
+      253
+    ],
+    "textures": {
+      "top": "blue_ice.png",
+      "bottom": "blue_ice.png",
+      "side": "blue_ice.png"
+    }
+  },
+  {
+    "id": "worldbox:white_wool.block",
+    "name": "White Wool",
+    "color": [
+      233,
+      236,
+      236
+    ],
+    "textures": {
+      "top": "white_wool.png",
+      "bottom": "white_wool.png",
+      "side": "white_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:white_wool_slab.block",
+    "name": "White Wool Slab",
+    "color": [
+      233,
+      236,
+      236
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "white_wool.png",
+      "bottom": "white_wool.png",
+      "side": "white_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:white_wool_stairs.block",
+    "name": "White Wool Stairs",
+    "color": [
+      233,
+      236,
+      236
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "white_wool.png",
+      "bottom": "white_wool.png",
+      "side": "white_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:white_concrete.block",
+    "name": "White Concrete",
+    "color": [
+      207,
+      213,
+      214
+    ],
+    "textures": {
+      "top": "white_concrete.png",
+      "bottom": "white_concrete.png",
+      "side": "white_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:white_concrete_slab.block",
+    "name": "White Concrete Slab",
+    "color": [
+      207,
+      213,
+      214
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "white_concrete.png",
+      "bottom": "white_concrete.png",
+      "side": "white_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:white_concrete_stairs.block",
+    "name": "White Concrete Stairs",
+    "color": [
+      207,
+      213,
+      214
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "white_concrete.png",
+      "bottom": "white_concrete.png",
+      "side": "white_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:orange_wool.block",
+    "name": "Orange Wool",
+    "color": [
+      240,
+      118,
+      19
+    ],
+    "textures": {
+      "top": "orange_wool.png",
+      "bottom": "orange_wool.png",
+      "side": "orange_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:orange_wool_slab.block",
+    "name": "Orange Wool Slab",
+    "color": [
+      240,
+      118,
+      19
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "orange_wool.png",
+      "bottom": "orange_wool.png",
+      "side": "orange_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:orange_wool_stairs.block",
+    "name": "Orange Wool Stairs",
+    "color": [
+      240,
+      118,
+      19
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "orange_wool.png",
+      "bottom": "orange_wool.png",
+      "side": "orange_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:orange_concrete.block",
+    "name": "Orange Concrete",
+    "color": [
+      224,
+      97,
+      0
+    ],
+    "textures": {
+      "top": "orange_concrete.png",
+      "bottom": "orange_concrete.png",
+      "side": "orange_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:orange_concrete_slab.block",
+    "name": "Orange Concrete Slab",
+    "color": [
+      224,
+      97,
+      0
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "orange_concrete.png",
+      "bottom": "orange_concrete.png",
+      "side": "orange_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:orange_concrete_stairs.block",
+    "name": "Orange Concrete Stairs",
+    "color": [
+      224,
+      97,
+      0
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "orange_concrete.png",
+      "bottom": "orange_concrete.png",
+      "side": "orange_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:magenta_wool.block",
+    "name": "Magenta Wool",
+    "color": [
+      189,
+      68,
+      179
+    ],
+    "textures": {
+      "top": "magenta_wool.png",
+      "bottom": "magenta_wool.png",
+      "side": "magenta_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:magenta_wool_slab.block",
+    "name": "Magenta Wool Slab",
+    "color": [
+      189,
+      68,
+      179
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "magenta_wool.png",
+      "bottom": "magenta_wool.png",
+      "side": "magenta_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:magenta_wool_stairs.block",
+    "name": "Magenta Wool Stairs",
+    "color": [
+      189,
+      68,
+      179
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "magenta_wool.png",
+      "bottom": "magenta_wool.png",
+      "side": "magenta_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:magenta_concrete.block",
+    "name": "Magenta Concrete",
+    "color": [
+      169,
+      48,
+      159
+    ],
+    "textures": {
+      "top": "magenta_concrete.png",
+      "bottom": "magenta_concrete.png",
+      "side": "magenta_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:magenta_concrete_slab.block",
+    "name": "Magenta Concrete Slab",
+    "color": [
+      169,
+      48,
+      159
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "magenta_concrete.png",
+      "bottom": "magenta_concrete.png",
+      "side": "magenta_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:magenta_concrete_stairs.block",
+    "name": "Magenta Concrete Stairs",
+    "color": [
+      169,
+      48,
+      159
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "magenta_concrete.png",
+      "bottom": "magenta_concrete.png",
+      "side": "magenta_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:light_blue_wool.block",
+    "name": "Light Blue Wool",
+    "color": [
+      58,
+      175,
+      217
+    ],
+    "textures": {
+      "top": "light_blue_wool.png",
+      "bottom": "light_blue_wool.png",
+      "side": "light_blue_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:light_blue_wool_slab.block",
+    "name": "Light Blue Wool Slab",
+    "color": [
+      58,
+      175,
+      217
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "light_blue_wool.png",
+      "bottom": "light_blue_wool.png",
+      "side": "light_blue_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:light_blue_wool_stairs.block",
+    "name": "Light Blue Wool Stairs",
+    "color": [
+      58,
+      175,
+      217
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "light_blue_wool.png",
+      "bottom": "light_blue_wool.png",
+      "side": "light_blue_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:light_blue_concrete.block",
+    "name": "Light Blue Concrete",
+    "color": [
+      35,
+      137,
+      198
+    ],
+    "textures": {
+      "top": "light_blue_concrete.png",
+      "bottom": "light_blue_concrete.png",
+      "side": "light_blue_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:light_blue_concrete_slab.block",
+    "name": "Light Blue Concrete Slab",
+    "color": [
+      35,
+      137,
+      198
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "light_blue_concrete.png",
+      "bottom": "light_blue_concrete.png",
+      "side": "light_blue_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:light_blue_concrete_stairs.block",
+    "name": "Light Blue Concrete Stairs",
+    "color": [
+      35,
+      137,
+      198
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "light_blue_concrete.png",
+      "bottom": "light_blue_concrete.png",
+      "side": "light_blue_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:yellow_wool.block",
+    "name": "Yellow Wool",
+    "color": [
+      248,
+      197,
+      39
+    ],
+    "textures": {
+      "top": "yellow_wool.png",
+      "bottom": "yellow_wool.png",
+      "side": "yellow_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:yellow_wool_slab.block",
+    "name": "Yellow Wool Slab",
+    "color": [
+      248,
+      197,
+      39
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "yellow_wool.png",
+      "bottom": "yellow_wool.png",
+      "side": "yellow_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:yellow_wool_stairs.block",
+    "name": "Yellow Wool Stairs",
+    "color": [
+      248,
+      197,
+      39
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "yellow_wool.png",
+      "bottom": "yellow_wool.png",
+      "side": "yellow_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:yellow_concrete.block",
+    "name": "Yellow Concrete",
+    "color": [
+      240,
+      175,
+      21
+    ],
+    "textures": {
+      "top": "yellow_concrete.png",
+      "bottom": "yellow_concrete.png",
+      "side": "yellow_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:yellow_concrete_slab.block",
+    "name": "Yellow Concrete Slab",
+    "color": [
+      240,
+      175,
+      21
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "yellow_concrete.png",
+      "bottom": "yellow_concrete.png",
+      "side": "yellow_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:yellow_concrete_stairs.block",
+    "name": "Yellow Concrete Stairs",
+    "color": [
+      240,
+      175,
+      21
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "yellow_concrete.png",
+      "bottom": "yellow_concrete.png",
+      "side": "yellow_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:lime_wool.block",
+    "name": "Lime Wool",
+    "color": [
+      112,
+      185,
+      25
+    ],
+    "textures": {
+      "top": "lime_wool.png",
+      "bottom": "lime_wool.png",
+      "side": "lime_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:lime_wool_slab.block",
+    "name": "Lime Wool Slab",
+    "color": [
+      112,
+      185,
+      25
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "lime_wool.png",
+      "bottom": "lime_wool.png",
+      "side": "lime_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:lime_wool_stairs.block",
+    "name": "Lime Wool Stairs",
+    "color": [
+      112,
+      185,
+      25
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "lime_wool.png",
+      "bottom": "lime_wool.png",
+      "side": "lime_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:lime_concrete.block",
+    "name": "Lime Concrete",
+    "color": [
+      94,
+      168,
+      24
+    ],
+    "textures": {
+      "top": "lime_concrete.png",
+      "bottom": "lime_concrete.png",
+      "side": "lime_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:lime_concrete_slab.block",
+    "name": "Lime Concrete Slab",
+    "color": [
+      94,
+      168,
+      24
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "lime_concrete.png",
+      "bottom": "lime_concrete.png",
+      "side": "lime_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:lime_concrete_stairs.block",
+    "name": "Lime Concrete Stairs",
+    "color": [
+      94,
+      168,
+      24
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "lime_concrete.png",
+      "bottom": "lime_concrete.png",
+      "side": "lime_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:pink_wool.block",
+    "name": "Pink Wool",
+    "color": [
+      237,
+      141,
+      172
+    ],
+    "textures": {
+      "top": "pink_wool.png",
+      "bottom": "pink_wool.png",
+      "side": "pink_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:pink_wool_slab.block",
+    "name": "Pink Wool Slab",
+    "color": [
+      237,
+      141,
+      172
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "pink_wool.png",
+      "bottom": "pink_wool.png",
+      "side": "pink_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:pink_wool_stairs.block",
+    "name": "Pink Wool Stairs",
+    "color": [
+      237,
+      141,
+      172
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "pink_wool.png",
+      "bottom": "pink_wool.png",
+      "side": "pink_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:pink_concrete.block",
+    "name": "Pink Concrete",
+    "color": [
+      213,
+      101,
+      142
+    ],
+    "textures": {
+      "top": "pink_concrete.png",
+      "bottom": "pink_concrete.png",
+      "side": "pink_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:pink_concrete_slab.block",
+    "name": "Pink Concrete Slab",
+    "color": [
+      213,
+      101,
+      142
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "pink_concrete.png",
+      "bottom": "pink_concrete.png",
+      "side": "pink_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:pink_concrete_stairs.block",
+    "name": "Pink Concrete Stairs",
+    "color": [
+      213,
+      101,
+      142
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "pink_concrete.png",
+      "bottom": "pink_concrete.png",
+      "side": "pink_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:gray_wool.block",
+    "name": "Gray Wool",
+    "color": [
+      62,
+      68,
+      71
+    ],
+    "textures": {
+      "top": "gray_wool.png",
+      "bottom": "gray_wool.png",
+      "side": "gray_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:gray_wool_slab.block",
+    "name": "Gray Wool Slab",
+    "color": [
+      62,
+      68,
+      71
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "gray_wool.png",
+      "bottom": "gray_wool.png",
+      "side": "gray_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:gray_wool_stairs.block",
+    "name": "Gray Wool Stairs",
+    "color": [
+      62,
+      68,
+      71
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "gray_wool.png",
+      "bottom": "gray_wool.png",
+      "side": "gray_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:gray_concrete.block",
+    "name": "Gray Concrete",
+    "color": [
+      54,
+      57,
+      61
+    ],
+    "textures": {
+      "top": "gray_concrete.png",
+      "bottom": "gray_concrete.png",
+      "side": "gray_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:gray_concrete_slab.block",
+    "name": "Gray Concrete Slab",
+    "color": [
+      54,
+      57,
+      61
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "gray_concrete.png",
+      "bottom": "gray_concrete.png",
+      "side": "gray_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:gray_concrete_stairs.block",
+    "name": "Gray Concrete Stairs",
+    "color": [
+      54,
+      57,
+      61
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "gray_concrete.png",
+      "bottom": "gray_concrete.png",
+      "side": "gray_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:light_gray_wool.block",
+    "name": "Light Gray Wool",
+    "color": [
+      142,
+      142,
+      134
+    ],
+    "textures": {
+      "top": "light_gray_wool.png",
+      "bottom": "light_gray_wool.png",
+      "side": "light_gray_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:light_gray_wool_slab.block",
+    "name": "Light Gray Wool Slab",
+    "color": [
+      142,
+      142,
+      134
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "light_gray_wool.png",
+      "bottom": "light_gray_wool.png",
+      "side": "light_gray_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:light_gray_wool_stairs.block",
+    "name": "Light Gray Wool Stairs",
+    "color": [
+      142,
+      142,
+      134
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "light_gray_wool.png",
+      "bottom": "light_gray_wool.png",
+      "side": "light_gray_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:light_gray_concrete.block",
+    "name": "Light Gray Concrete",
+    "color": [
+      125,
+      125,
+      115
+    ],
+    "textures": {
+      "top": "light_gray_concrete.png",
+      "bottom": "light_gray_concrete.png",
+      "side": "light_gray_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:light_gray_concrete_slab.block",
+    "name": "Light Gray Concrete Slab",
+    "color": [
+      125,
+      125,
+      115
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "light_gray_concrete.png",
+      "bottom": "light_gray_concrete.png",
+      "side": "light_gray_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:light_gray_concrete_stairs.block",
+    "name": "Light Gray Concrete Stairs",
+    "color": [
+      125,
+      125,
+      115
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "light_gray_concrete.png",
+      "bottom": "light_gray_concrete.png",
+      "side": "light_gray_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:cyan_wool.block",
+    "name": "Cyan Wool",
+    "color": [
+      21,
+      137,
+      145
+    ],
+    "textures": {
+      "top": "cyan_wool.png",
+      "bottom": "cyan_wool.png",
+      "side": "cyan_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:cyan_wool_slab.block",
+    "name": "Cyan Wool Slab",
+    "color": [
+      21,
+      137,
+      145
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "cyan_wool.png",
+      "bottom": "cyan_wool.png",
+      "side": "cyan_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:cyan_wool_stairs.block",
+    "name": "Cyan Wool Stairs",
+    "color": [
+      21,
+      137,
+      145
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "cyan_wool.png",
+      "bottom": "cyan_wool.png",
+      "side": "cyan_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:cyan_concrete.block",
+    "name": "Cyan Concrete",
+    "color": [
+      21,
+      119,
+      136
+    ],
+    "textures": {
+      "top": "cyan_concrete.png",
+      "bottom": "cyan_concrete.png",
+      "side": "cyan_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:cyan_concrete_slab.block",
+    "name": "Cyan Concrete Slab",
+    "color": [
+      21,
+      119,
+      136
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "cyan_concrete.png",
+      "bottom": "cyan_concrete.png",
+      "side": "cyan_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:cyan_concrete_stairs.block",
+    "name": "Cyan Concrete Stairs",
+    "color": [
+      21,
+      119,
+      136
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "cyan_concrete.png",
+      "bottom": "cyan_concrete.png",
+      "side": "cyan_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:purple_wool.block",
+    "name": "Purple Wool",
+    "color": [
+      121,
+      42,
+      172
+    ],
+    "textures": {
+      "top": "purple_wool.png",
+      "bottom": "purple_wool.png",
+      "side": "purple_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:purple_wool_slab.block",
+    "name": "Purple Wool Slab",
+    "color": [
+      121,
+      42,
+      172
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "purple_wool.png",
+      "bottom": "purple_wool.png",
+      "side": "purple_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:purple_wool_stairs.block",
+    "name": "Purple Wool Stairs",
+    "color": [
+      121,
+      42,
+      172
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "purple_wool.png",
+      "bottom": "purple_wool.png",
+      "side": "purple_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:purple_concrete.block",
+    "name": "Purple Concrete",
+    "color": [
+      100,
+      31,
+      156
+    ],
+    "textures": {
+      "top": "purple_concrete.png",
+      "bottom": "purple_concrete.png",
+      "side": "purple_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:purple_concrete_slab.block",
+    "name": "Purple Concrete Slab",
+    "color": [
+      100,
+      31,
+      156
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "purple_concrete.png",
+      "bottom": "purple_concrete.png",
+      "side": "purple_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:purple_concrete_stairs.block",
+    "name": "Purple Concrete Stairs",
+    "color": [
+      100,
+      31,
+      156
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "purple_concrete.png",
+      "bottom": "purple_concrete.png",
+      "side": "purple_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:blue_wool.block",
+    "name": "Blue Wool",
+    "color": [
+      53,
+      57,
+      157
+    ],
+    "textures": {
+      "top": "blue_wool.png",
+      "bottom": "blue_wool.png",
+      "side": "blue_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:blue_wool_slab.block",
+    "name": "Blue Wool Slab",
+    "color": [
+      53,
+      57,
+      157
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "blue_wool.png",
+      "bottom": "blue_wool.png",
+      "side": "blue_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:blue_wool_stairs.block",
+    "name": "Blue Wool Stairs",
+    "color": [
+      53,
+      57,
+      157
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "blue_wool.png",
+      "bottom": "blue_wool.png",
+      "side": "blue_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:blue_concrete.block",
+    "name": "Blue Concrete",
+    "color": [
+      44,
+      46,
+      143
+    ],
+    "textures": {
+      "top": "blue_concrete.png",
+      "bottom": "blue_concrete.png",
+      "side": "blue_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:blue_concrete_slab.block",
+    "name": "Blue Concrete Slab",
+    "color": [
+      44,
+      46,
+      143
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "blue_concrete.png",
+      "bottom": "blue_concrete.png",
+      "side": "blue_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:blue_concrete_stairs.block",
+    "name": "Blue Concrete Stairs",
+    "color": [
+      44,
+      46,
+      143
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "blue_concrete.png",
+      "bottom": "blue_concrete.png",
+      "side": "blue_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:brown_wool.block",
+    "name": "Brown Wool",
+    "color": [
+      114,
+      71,
+      40
+    ],
+    "textures": {
+      "top": "brown_wool.png",
+      "bottom": "brown_wool.png",
+      "side": "brown_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:brown_wool_slab.block",
+    "name": "Brown Wool Slab",
+    "color": [
+      114,
+      71,
+      40
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "brown_wool.png",
+      "bottom": "brown_wool.png",
+      "side": "brown_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:brown_wool_stairs.block",
+    "name": "Brown Wool Stairs",
+    "color": [
+      114,
+      71,
+      40
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "brown_wool.png",
+      "bottom": "brown_wool.png",
+      "side": "brown_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:brown_concrete.block",
+    "name": "Brown Concrete",
+    "color": [
+      96,
+      59,
+      31
+    ],
+    "textures": {
+      "top": "brown_concrete.png",
+      "bottom": "brown_concrete.png",
+      "side": "brown_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:brown_concrete_slab.block",
+    "name": "Brown Concrete Slab",
+    "color": [
+      96,
+      59,
+      31
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "brown_concrete.png",
+      "bottom": "brown_concrete.png",
+      "side": "brown_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:brown_concrete_stairs.block",
+    "name": "Brown Concrete Stairs",
+    "color": [
+      96,
+      59,
+      31
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "brown_concrete.png",
+      "bottom": "brown_concrete.png",
+      "side": "brown_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:green_wool.block",
+    "name": "Green Wool",
+    "color": [
+      84,
+      109,
+      27
+    ],
+    "textures": {
+      "top": "green_wool.png",
+      "bottom": "green_wool.png",
+      "side": "green_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:green_wool_slab.block",
+    "name": "Green Wool Slab",
+    "color": [
+      84,
+      109,
+      27
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "green_wool.png",
+      "bottom": "green_wool.png",
+      "side": "green_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:green_wool_stairs.block",
+    "name": "Green Wool Stairs",
+    "color": [
+      84,
+      109,
+      27
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "green_wool.png",
+      "bottom": "green_wool.png",
+      "side": "green_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:green_concrete.block",
+    "name": "Green Concrete",
+    "color": [
+      73,
+      91,
+      36
+    ],
+    "textures": {
+      "top": "green_concrete.png",
+      "bottom": "green_concrete.png",
+      "side": "green_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:green_concrete_slab.block",
+    "name": "Green Concrete Slab",
+    "color": [
+      73,
+      91,
+      36
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "green_concrete.png",
+      "bottom": "green_concrete.png",
+      "side": "green_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:green_concrete_stairs.block",
+    "name": "Green Concrete Stairs",
+    "color": [
+      73,
+      91,
+      36
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "green_concrete.png",
+      "bottom": "green_concrete.png",
+      "side": "green_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:red_wool.block",
+    "name": "Red Wool",
+    "color": [
+      160,
+      39,
+      34
+    ],
+    "textures": {
+      "top": "red_wool.png",
+      "bottom": "red_wool.png",
+      "side": "red_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:red_wool_slab.block",
+    "name": "Red Wool Slab",
+    "color": [
+      160,
+      39,
+      34
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "red_wool.png",
+      "bottom": "red_wool.png",
+      "side": "red_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:red_wool_stairs.block",
+    "name": "Red Wool Stairs",
+    "color": [
+      160,
+      39,
+      34
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "red_wool.png",
+      "bottom": "red_wool.png",
+      "side": "red_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:red_concrete.block",
+    "name": "Red Concrete",
+    "color": [
+      142,
+      32,
+      32
+    ],
+    "textures": {
+      "top": "red_concrete.png",
+      "bottom": "red_concrete.png",
+      "side": "red_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:red_concrete_slab.block",
+    "name": "Red Concrete Slab",
+    "color": [
+      142,
+      32,
+      32
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "red_concrete.png",
+      "bottom": "red_concrete.png",
+      "side": "red_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:red_concrete_stairs.block",
+    "name": "Red Concrete Stairs",
+    "color": [
+      142,
+      32,
+      32
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "red_concrete.png",
+      "bottom": "red_concrete.png",
+      "side": "red_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:black_wool.block",
+    "name": "Black Wool",
+    "color": [
+      20,
+      21,
+      25
+    ],
+    "textures": {
+      "top": "black_wool.png",
+      "bottom": "black_wool.png",
+      "side": "black_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:black_wool_slab.block",
+    "name": "Black Wool Slab",
+    "color": [
+      20,
+      21,
+      25
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "black_wool.png",
+      "bottom": "black_wool.png",
+      "side": "black_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:black_wool_stairs.block",
+    "name": "Black Wool Stairs",
+    "color": [
+      20,
+      21,
+      25
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "black_wool.png",
+      "bottom": "black_wool.png",
+      "side": "black_wool.png"
+    }
+  },
+  {
+    "id": "worldbox:black_concrete.block",
+    "name": "Black Concrete",
+    "color": [
+      8,
+      10,
+      15
+    ],
+    "textures": {
+      "top": "black_concrete.png",
+      "bottom": "black_concrete.png",
+      "side": "black_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:black_concrete_slab.block",
+    "name": "Black Concrete Slab",
+    "color": [
+      8,
+      10,
+      15
+    ],
+    "shape": "slab",
+    "textures": {
+      "top": "black_concrete.png",
+      "bottom": "black_concrete.png",
+      "side": "black_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:black_concrete_stairs.block",
+    "name": "Black Concrete Stairs",
+    "color": [
+      8,
+      10,
+      15
+    ],
+    "shape": "stairs",
+    "states": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "textures": {
+      "top": "black_concrete.png",
+      "bottom": "black_concrete.png",
+      "side": "black_concrete.png"
+    }
+  },
+  {
+    "id": "worldbox:terracotta.block",
+    "name": "Terracotta",
+    "color": [
+      152,
+      94,
+      67
+    ],
+    "textures": {
+      "top": "terracotta.png",
+      "bottom": "terracotta.png",
+      "side": "terracotta.png"
+    }
+  },
+  {
+    "id": "worldbox:white_terracotta.block",
+    "name": "White Terracotta",
+    "color": [
+      209,
+      178,
+      161
+    ],
+    "textures": {
+      "top": "white_terracotta.png",
+      "bottom": "white_terracotta.png",
+      "side": "white_terracotta.png"
+    }
+  },
+  {
+    "id": "worldbox:orange_terracotta.block",
+    "name": "Orange Terracotta",
+    "color": [
+      161,
+      83,
+      37
+    ],
+    "textures": {
+      "top": "orange_terracotta.png",
+      "bottom": "orange_terracotta.png",
+      "side": "orange_terracotta.png"
+    }
+  },
+  {
+    "id": "worldbox:magenta_terracotta.block",
+    "name": "Magenta Terracotta",
+    "color": [
+      149,
+      88,
+      108
+    ],
+    "textures": {
+      "top": "magenta_terracotta.png",
+      "bottom": "magenta_terracotta.png",
+      "side": "magenta_terracotta.png"
+    }
+  },
+  {
+    "id": "worldbox:light_blue_terracotta.block",
+    "name": "Light Blue Terracotta",
+    "color": [
+      113,
+      108,
+      137
+    ],
+    "textures": {
+      "top": "light_blue_terracotta.png",
+      "bottom": "light_blue_terracotta.png",
+      "side": "light_blue_terracotta.png"
+    }
+  },
+  {
+    "id": "worldbox:yellow_terracotta.block",
+    "name": "Yellow Terracotta",
+    "color": [
+      186,
+      133,
+      35
+    ],
+    "textures": {
+      "top": "yellow_terracotta.png",
+      "bottom": "yellow_terracotta.png",
+      "side": "yellow_terracotta.png"
+    }
+  },
+  {
+    "id": "worldbox:lime_terracotta.block",
+    "name": "Lime Terracotta",
+    "color": [
+      103,
+      117,
+      52
+    ],
+    "textures": {
+      "top": "lime_terracotta.png",
+      "bottom": "lime_terracotta.png",
+      "side": "lime_terracotta.png"
+    }
+  },
+  {
+    "id": "worldbox:pink_terracotta.block",
+    "name": "Pink Terracotta",
+    "color": [
+      161,
+      78,
+      78
+    ],
+    "textures": {
+      "top": "pink_terracotta.png",
+      "bottom": "pink_terracotta.png",
+      "side": "pink_terracotta.png"
+    }
+  },
+  {
+    "id": "worldbox:gray_terracotta.block",
+    "name": "Gray Terracotta",
+    "color": [
+      57,
+      42,
+      35
+    ],
+    "textures": {
+      "top": "gray_terracotta.png",
+      "bottom": "gray_terracotta.png",
+      "side": "gray_terracotta.png"
+    }
+  },
+  {
+    "id": "worldbox:light_gray_terracotta.block",
+    "name": "Light Gray Terracotta",
+    "color": [
+      135,
+      106,
+      97
+    ],
+    "textures": {
+      "top": "light_gray_terracotta.png",
+      "bottom": "light_gray_terracotta.png",
+      "side": "light_gray_terracotta.png"
+    }
+  },
+  {
+    "id": "worldbox:cyan_terracotta.block",
+    "name": "Cyan Terracotta",
+    "color": [
+      86,
+      91,
+      91
+    ],
+    "textures": {
+      "top": "cyan_terracotta.png",
+      "bottom": "cyan_terracotta.png",
+      "side": "cyan_terracotta.png"
+    }
+  },
+  {
+    "id": "worldbox:purple_terracotta.block",
+    "name": "Purple Terracotta",
+    "color": [
+      118,
+      70,
+      86
+    ],
+    "textures": {
+      "top": "purple_terracotta.png",
+      "bottom": "purple_terracotta.png",
+      "side": "purple_terracotta.png"
+    }
+  },
+  {
+    "id": "worldbox:blue_terracotta.block",
+    "name": "Blue Terracotta",
+    "color": [
+      74,
+      59,
+      91
+    ],
+    "textures": {
+      "top": "blue_terracotta.png",
+      "bottom": "blue_terracotta.png",
+      "side": "blue_terracotta.png"
+    }
+  },
+  {
+    "id": "worldbox:brown_terracotta.block",
+    "name": "Brown Terracotta",
+    "color": [
+      77,
+      51,
+      35
+    ],
+    "textures": {
+      "top": "brown_terracotta.png",
+      "bottom": "brown_terracotta.png",
+      "side": "brown_terracotta.png"
+    }
+  },
+  {
+    "id": "worldbox:green_terracotta.block",
+    "name": "Green Terracotta",
+    "color": [
+      76,
+      83,
+      42
+    ],
+    "textures": {
+      "top": "green_terracotta.png",
+      "bottom": "green_terracotta.png",
+      "side": "green_terracotta.png"
+    }
+  },
+  {
+    "id": "worldbox:red_terracotta.block",
+    "name": "Red Terracotta",
+    "color": [
+      143,
+      61,
+      46
+    ],
+    "textures": {
+      "top": "red_terracotta.png",
+      "bottom": "red_terracotta.png",
+      "side": "red_terracotta.png"
+    }
+  },
+  {
+    "id": "worldbox:black_terracotta.block",
+    "name": "Black Terracotta",
+    "color": [
+      37,
+      22,
+      16
+    ],
+    "textures": {
+      "top": "black_terracotta.png",
+      "bottom": "black_terracotta.png",
+      "side": "black_terracotta.png"
+    }
   }
 ]

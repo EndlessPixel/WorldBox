@@ -2,7 +2,7 @@
 
 以前每加一种方块要同步改 4 处（blocks.json、materials.SURFACE_FILES、
 本文件的 DEFAULT_BLOCKS、资源包 URL），现在只需在 blocks.json 加条目：
-- 贴图按 id 推导；半砖自动去掉 _slab 指向基方块贴图
+- 贴图按 id 推导；半砖/楼梯自动去掉 _slab/_stairs 指向基方块贴图
 - 多面方块用 textures 声明 top / bottom / side / ±x / ±z
 - 有状态的方块用 states 声明状态键与允许值，texture_variants 声明贴图变体
 有外部贴图时再往资源包 JSON 补一条 URL 即可。
@@ -19,6 +19,14 @@ SLAB_HEIGHT = 0.5      # 半砖高度（米）
 # ±x/±z 是方向槽（声明后覆盖 side，用于原木、朝向方块等）。
 FACE_SLOTS = ('top', 'bottom', 'side', '+x', '-x', '+z', '-z')
 
+# 楼梯 facing 表示上行方向：高阶在 facing 一侧（与 MC stairs 模型一致），
+# north = -z、south = +z、west = -x、east = +x。
+STAIR_FACINGS = ('north', 'east', 'south', 'west')
+STAIR_STATE_SCHEMA = {
+    'facing': list(STAIR_FACINGS),
+    'half': ['bottom', 'top'],
+}
+
 
 def is_slab(block_id):
     """半砖判定：优先查声明的 shape，回退到历史 _slab.block 后缀。"""
@@ -27,10 +35,47 @@ def is_slab(block_id):
     return isinstance(block_id, str) and block_id.endswith('_slab.block')
 
 
+def is_stairs(block_id):
+    """楼梯判定：优先查声明的 shape，回退到 _stairs.block 后缀。"""
+    if isinstance(block_id, str) and BLOCKS.get(block_id, {}).get('shape') == 'stairs':
+        return True
+    return isinstance(block_id, str) and block_id.endswith('_stairs.block')
+
+
 def shape_of(block_id):
     if isinstance(block_id, str):
         return BLOCKS.get(block_id, {}).get('shape', 'full')
     return 'full'
+
+
+def block_boxes(block_id, states=None, layer=0):
+    """方块在 1×1×1 格内的实心盒 [(x0, y0, z0, x1, y1, z1), ...]（局部坐标 0..1）。
+
+    layer 仅对半砖有意义（0 下层、1 上层）；楼梯占据整格空间，放在下层。
+    用于碰撞与射线求交；世界网格按同样的 L 形几何绘制。
+    """
+    shape = shape_of(block_id)
+    if shape == 'slab':
+        y0 = 0.5 if layer == 1 else 0.0
+        return [(0.0, y0, 0.0, 1.0, y0 + 0.5, 1.0)]
+    if shape == 'stairs':
+        full = states_for(block_id, states)
+        facing = full.get('facing', 'north')
+        half = full.get('half', 'bottom')
+        # 高阶（bottom）或下垂边（top）所在的半格区间
+        span = {'east': (0.5, 1.0), 'west': (0.0, 0.5),
+                'south': (0.5, 1.0), 'north': (0.0, 0.5)}.get(facing, (0.0, 0.5))
+        if facing in ('east', 'west'):
+            rx0, rx1, rz0, rz1 = span[0], span[1], 0.0, 1.0
+        else:
+            rx0, rx1, rz0, rz1 = 0.0, 1.0, span[0], span[1]
+        if half == 'top':
+            # 上半整片贴顶 + 高阶侧的下垂边（bottom 上下翻转）
+            return [(0.0, 0.5, 0.0, 1.0, 1.0, 1.0),
+                    (rx0, 0.0, rz0, rx1, 0.5, rz1)]
+        return [(0.0, 0.0, 0.0, 1.0, 0.5, 1.0),
+                (rx0, 0.5, rz0, rx1, 1.0, rz1)]
+    return [(0.0, 0.0, 0.0, 1.0, 1.0, 1.0)]
 
 
 # blocks.json 完全不可用时才启用的最小回退，只保证游戏能启动
@@ -51,9 +96,13 @@ DEFAULT_BLOCKS = (
 
 
 def _stem(block_id):
-    """方块 id → 贴图基名；半砖去掉 _slab，指向基方块的贴图。"""
+    """方块 id → 贴图基名；半砖/楼梯去掉后缀指向基方块贴图。"""
     stem = str(block_id).split(':')[-1].split('.')[0]
-    return stem[:-5] if stem.endswith('_slab') else stem
+    if stem.endswith('_slab'):
+        return stem[:-5]
+    if stem.endswith('_stairs'):
+        return stem[:-7]
+    return stem
 
 
 def _default_textures(block_id):
@@ -110,7 +159,8 @@ def _make_entry(item):
     textures = _parse_textures(item.get('textures'), base)
     states = _parse_states(item.get('states'))
     declared = item.get('shape')
-    shape = (declared if declared in ('full', 'slab')
+    shape = (declared if declared in ('full', 'slab', 'stairs')
+             else 'stairs' if block_id.endswith('_stairs.block')
              else 'slab' if block_id.endswith('_slab.block') else 'full')
     return {
         'name': item['name'],
@@ -130,7 +180,7 @@ def load_blocks():
         with config.BLOCKS_FILE.open(encoding='utf-8') as f:
             raw = json.load(f)
         if isinstance(raw, list):
-            for item in raw[:256]:   # 限制条目数，避免异常大文件
+            for item in raw[:2048]:   # 限制条目数，避免异常大文件
                 if not isinstance(item, dict):
                     continue
                 block_id = item.get('id')
@@ -168,7 +218,7 @@ BLOCK_NAMES = {block_id: data['name'] for block_id, data in BLOCKS.items()}
 BLOCK_TEXTURES = {block_id: data['textures'] for block_id, data in BLOCKS.items()}
 BLOCK_STATES = {block_id: data['states'] for block_id, data in BLOCKS.items()}
 BLOCK_VARIANTS = {block_id: data['variants'] for block_id, data in BLOCKS.items()}
-print(f'[方块] 已加载 {len(BLOCKS)} 种：' + ', '.join(BLOCK_IDS))
+print(f'[方块] 已加载 {len(BLOCKS)} 种方块')
 
 
 # ---------- 方块状态 ----------

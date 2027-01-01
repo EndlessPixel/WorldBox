@@ -444,10 +444,10 @@ class GameUI:
             x = (i - (config.HOTBAR_SLOTS - 1) / 2) * step
             bg = Entity(parent=self.hotbar_root, model='quad', color=color.black66,
                         scale=(config.SLOT_SIZE, config.SLOT_SIZE), x=x, y=-.44, z=-1)
-            items = self._make_slot_items(bg)
+            icon = self._make_slot_icon(bg)
             Text(parent=bg, text=str(i + 1), origin=(-.5, -.5),
                  position=(-.44, -.44), scale=.45, z=-.2)
-            self.hotbar_ui.append((bg, items))
+            self.hotbar_ui.append((bg, icon))
 
     def _build_inventory(self):
         self.inventory_root = Entity(parent=camera.ui, enabled=False)
@@ -472,7 +472,7 @@ class GameUI:
                             color=color.black90,
                             scale=(config.SLOT_SIZE, config.SLOT_SIZE),
                             x=x, y=y, z=-1)
-                self.inventory_ui.append((bg, self._make_slot_items(bg)))
+                self.inventory_ui.append((bg, self._make_slot_icon(bg)))
 
         # MC 风格：主背包下方再放一排 9 格快捷栏，直接映射 hotbar 数据
         self.inventory_hotbar_ui = []
@@ -482,7 +482,7 @@ class GameUI:
                         color=color.black66,
                         scale=(config.SLOT_SIZE, config.SLOT_SIZE),
                         x=x, y=INVENTORY_HOTBAR_Y, z=-1)
-            self.inventory_hotbar_ui.append((bg, self._make_slot_items(bg)))
+            self.inventory_hotbar_ui.append((bg, self._make_slot_icon(bg)))
 
         self.inv_page_text = Text(parent=self.inventory_root, text='',
                                   origin=(0, 0), y=-.29, scale=.6,
@@ -498,7 +498,7 @@ class GameUI:
             parent=self.inventory_root, text=i18n.t('inventory.next'),
             scale=(.22, .055), color=BUTTON_COLOR, x=.42, y=-.43)
 
-        self.held_icons = self._make_held_icons()
+        self.held_icon = self._make_cursor_icon()
 
     def _build_tooltip(self):
         """悬停物品信息提示：固定尺寸的深色底板 + 三行文字。"""
@@ -1443,47 +1443,58 @@ class GameUI:
         return Mesh(vertices=mesh.vertices, triangles=mesh.triangles,
                     uvs=mesh.uvs, colors=mesh.colors, mode=mesh.mode)
 
-    def _make_slot_items(self, bg):
-        """在一个格子里生成所有方块的 3D 图标（按 block_id 索引，默认隐藏）。"""
-        items = {}
-        if self.materials:
-            for block_id, mesh in self.materials.item_meshes.items():
-                icon = Entity(
-                    parent=bg, model=self._clone_mesh(mesh),
-                    texture=self.materials.texture,
-                    scale=(.85, .85, .85), z=-.1, enabled=False)
-                icon.set_two_sided(True)   # 顶/左面绕序相反，避免被背面剔除
-                items[block_id] = icon
-        return items
+    def _make_slot_icon(self, parent):
+        """每格只建一个图标实体，切换方块时替换网格（避免 格数×方块数 的实体膨胀）。"""
+        icon = Entity(parent=parent, model=None,
+                      texture=self.materials.texture if self.materials else None,
+                      scale=(.85, .85, .85), z=-.1, enabled=False)
+        icon._block_id = None
+        icon.set_two_sided(True)
+        return icon
 
-    def _make_held_icons(self):
-        """背包里跟随鼠标的手持图标。"""
-        icons = {}
-        if self.materials:
-            for block_id, mesh in self.materials.item_meshes.items():
-                icon = Entity(
-                    parent=camera.ui, model=self._clone_mesh(mesh),
-                    texture=self.materials.texture,
-                    scale=(config.SLOT_SIZE * .85, config.SLOT_SIZE * .85,
-                           config.SLOT_SIZE * .85),
-                    enabled=False, z=-18)
-                icon.set_two_sided(True)
-                icons[block_id] = icon
-        return icons
+    def _make_cursor_icon(self):
+        icon = Entity(parent=camera.ui, model=None,
+                      texture=self.materials.texture if self.materials else None,
+                      scale=(config.SLOT_SIZE * .85,) * 3,
+                      enabled=False, z=-18)
+        icon._block_id = None
+        icon.set_two_sided(True)
+        return icon
+
+    def _set_slot_icon(self, icon, block_id):
+        if icon is None:
+            return
+        mats = self.materials
+        mesh = (mats.item_meshes.get(block_id)
+                if mats is not None and block_id is not None else None)
+        if mesh is None:
+            icon.enabled = False
+            icon._block_id = None
+            return
+        if getattr(icon, '_block_id', None) != block_id:
+            old_model = icon.model
+            icon.model = self._clone_mesh(mesh)
+            if old_model is not None and hasattr(old_model, 'removeNode'):
+                old_model.removeNode()
+            icon.texture = mats.texture
+            icon._block_id = block_id
+        icon.enabled = True
 
     def apply_materials(self, materials):
-        """资源包切换后：重建快捷栏/背包/手持图标并刷新显示。"""
+        """资源包切换后：更新槽位图标材质并刷新显示（复用已有图标实体）。"""
         self.materials = materials
         for slots in (self.hotbar_ui, self.inventory_ui,
                       self.inventory_hotbar_ui):
-            for bg, items in slots:
-                for icon in items.values():
-                    destroy(icon)
-                items.clear()
-                items.update(self._make_slot_items(bg))
-        for icon in self.held_icons.values():
-            destroy(icon)
-        self.held_icons = self._make_held_icons()
+            for i, (bg, icon) in enumerate(slots):
+                if icon is None:
+                    icon = self._make_slot_icon(bg)
+                    slots[i] = (bg, icon)
+                icon._block_id = None
+                icon.texture = materials.texture
+        if self.held_icon is not None:
+            self.held_icon._block_id = None
+            self.held_icon.texture = materials.texture
+            self.held_icon.enabled = False
         self.refresh_hotbar()
         self.refresh_inventory()
 
@@ -1494,10 +1505,8 @@ class GameUI:
     def refresh_hotbar(self):
         """HUD 快捷栏与背包内快捷栏共用同一份 hotbar 数据。"""
         for slots in (self.hotbar_ui, self.inventory_hotbar_ui):
-            for i, (bg, items) in enumerate(slots):
-                block_id = self.hotbar[i]
-                for item_id, icon in items.items():
-                    icon.enabled = (item_id == block_id)
+            for i, (bg, icon) in enumerate(slots):
+                self._set_slot_icon(icon, self.hotbar[i])
                 bg.color = (color.rgba(1, 1, 1, .35) if i == self.selected_slot
                             else color.black66)
 
@@ -1517,10 +1526,9 @@ class GameUI:
 
     def refresh_inventory(self):
         page = self.inventory_page_items()
-        for i, (_bg, items) in enumerate(self.inventory_ui):
+        for i, (_bg, icon) in enumerate(self.inventory_ui):
             block_id = page[i] if i < len(page) else None
-            for item_id, icon in items.items():
-                icon.enabled = (item_id == block_id)
+            self._set_slot_icon(icon, block_id)
         # 方块数不超过一页时隐藏翻页控件（当前 24 种 < 27 格）
         pages = self.inventory_page_count()
         multi = pages > 1
@@ -2278,11 +2286,15 @@ class GameUI:
         self.tooltip_root.enabled = True
 
     def _move_held_icon(self, point):
-        """手上的方块跟随鼠标。"""
-        for block_id, icon in self.held_icons.items():
-            icon.enabled = (block_id == self.held_item and point is not None)
-            if icon.enabled:
-                icon.position = (point[0], point[1], -18)
+        """手上的方块跟随鼠标（复用单个图标实体）。"""
+        icon = self.held_icon
+        if icon is None:
+            return
+        if self.held_item is not None and point is not None:
+            self._set_slot_icon(icon, self.held_item)
+            icon.position = (point[0], point[1], -18)
+        else:
+            icon.enabled = False
 
     def update_inventory_cursor(self, point):
         """每帧刷新：手持图标、格子悬停高亮、物品提示。"""
@@ -2328,8 +2340,8 @@ class GameUI:
         """清空手上的物品（不等放回格子）。"""
         self.held_item = None
         self.held_from = None
-        for icon in self.held_icons.values():
-            icon.enabled = False
+        if self.held_icon is not None:
+            self.held_icon.enabled = False
 
     def open_menu(self):
         if self.inventory_open:             # 菜单优先，先收起背包（顺手回收手上物品）

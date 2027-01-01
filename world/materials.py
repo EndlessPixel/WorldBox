@@ -11,7 +11,8 @@ from ursina import Mesh, Texture
 
 from . import config
 from .blocks import (BLOCK_IDS, BLOCKS, DEFAULT_BLOCK_ID, FACE_SLOTS,
-                     all_variants, is_slab, textures_for)
+                     all_variants, block_boxes, is_slab, is_stairs,
+                     textures_for)
 
 TILE = 16
 GRASS_TINT = (0.62, 1.10, 0.48)
@@ -41,6 +42,7 @@ class BlockMaterials:
         self.atlas = Image.new('RGBA',
                                (width, TILE * len(FACE_SLOTS)),
                                (0, 0, 0, 0))
+        self._tile_cache = {}
         self.uvs = {}
         for col, key in enumerate(self.variant_keys):
             self.uvs[key] = {}
@@ -69,27 +71,35 @@ class BlockMaterials:
             filename, _, _ = filename.partition('@rot90')
             rotate = True
         if filename:
-            path = self.texture_dir / filename
-            if path.exists():
-                try:
-                    image = Image.open(path).convert('RGBA')
-                    if image.size != (TILE, TILE):
-                        # 新版部分纹理（如 16x80 的下界菌柄）纵向超出单格，
-                        # 取左上 16x16 保留清晰度，避免整体压扁
-                        image = image.crop((0, 0, min(TILE, image.width),
-                                            min(TILE, image.height)))
-                        if image.size != (TILE, TILE):
-                            image = image.resize((TILE, TILE), Image.NEAREST)
-                    if block_id == 'worldbox:grass.block':
-                        face = ('top' if slot == 'top'
-                                else 'bottom' if slot == 'bottom' else 'side')
-                        self._tint_grass(image, face)
-                    if rotate:
-                        image = image.transpose(Image.Transpose.ROTATE_90)
-                    return image
-                except OSError:
-                    pass
+            cached = self._tile_cache.get(filename)
+            if cached is not None or self._cache_file_tile(filename):
+                cached = self._tile_cache[filename]
+                image = cached.copy()
+                if block_id == 'worldbox:grass.block':
+                    face = ('top' if slot == 'top'
+                            else 'bottom' if slot == 'bottom' else 'side')
+                    self._tint_grass(image, face)
+                if rotate:
+                    image = image.transpose(Image.Transpose.ROTATE_90)
+                return image
         return self._fallback_tile(block_id)
+
+    def _cache_file_tile(self, filename):
+        """把磁盘上的 16x16 贴图读入缓存（同一贴图多个方块/槽位复用）。"""
+        path = self.texture_dir / filename
+        if not path.exists():
+            return False
+        try:
+            image = Image.open(path).convert('RGBA')
+            if image.size != (TILE, TILE):
+                image = image.crop((0, 0, min(TILE, image.width),
+                                    min(TILE, image.height)))
+                if image.size != (TILE, TILE):
+                    image = image.resize((TILE, TILE), Image.NEAREST)
+            self._tile_cache[filename] = image
+            return True
+        except OSError:
+            return False
 
     @staticmethod
     def _tint_grass(image, face):
@@ -139,6 +149,8 @@ class BlockMaterials:
 
     # ---------- 3D 物品图标 ----------
     def _make_item_mesh(self, block_id):
+        if is_stairs(block_id):
+            return self._make_stairs_icon_mesh(block_id)
         uv_set = self.uvs[block_id]
         top_uv = uv_set['top']
         side_uv = uv_set['side']
@@ -174,11 +186,9 @@ class BlockMaterials:
 
     # ---------- 手持 3D 方块 ----------
     def _make_block_mesh(self, block_id):
-        """生成手持/展示用的六面立方体网格（半砖为一半高度）。
-
-        面贴图槽与区块网格保持一致（优先取 +x/-x/+z/-z，回退 side），
-        明暗系数也沿用世界的顶亮/侧暗设置。
-        """
+        """生成手持/展示用的六面立方体网格（半砖为一半高度、楼梯为 L 形）。"""
+        if is_stairs(block_id):
+            return self._make_stairs_solid_mesh(block_id)
         uv_set = self.uvs[block_id]
         slab = is_slab(block_id)
         h = 0.25 if slab else 0.5
@@ -220,3 +230,113 @@ class BlockMaterials:
     def _quad_uv(uv):
         u0, v0, u1, v1 = uv
         return [(u0, v0), (u0, v1), (u1, v1), (u1, v0)]
+
+    # ---------- 楼梯展示几何 ----------
+    @staticmethod
+    def _stair_local_quads(facing='south'):
+        """标准正放楼梯的局部暴露面：[(face_key, corners, shade), ...]。
+
+        坐标在 [0,1]^3 局部空间；图标固定朝 south（低阶朝 -z 对着镜头），
+        让玩家在背包/手上能直接看清台阶轮廓与立面。
+        """
+        st = {'facing': facing, 'half': 'bottom'}
+        a_box, b_box = block_boxes('worldbox:stone_stairs.block', st, 0)
+        if facing in ('east', 'west'):
+            r_lo, r_hi = b_box[0], b_box[3]
+        else:
+            r_lo, r_hi = b_box[2], b_box[5]
+        l_lo, l_hi = (0.0, r_lo) if r_lo > 0.5 else (r_hi, 1.0)
+        axis_x = facing in ('east', 'west')
+
+        def h_corners(face_key, lo, hi, py):
+            # lo..hi 为朝向轴区间，垂直轴铺满 [0,1]
+            if axis_x:
+                bx0, bx1, bz0, bz1 = lo, hi, 0.0, 1.0
+            else:
+                bx0, bx1, bz0, bz1 = 0.0, 1.0, lo, hi
+            if face_key == 'top':
+                return ((bx0, py, bz0), (bx0, py, bz1),
+                        (bx1, py, bz1), (bx1, py, bz0))
+            return ((bx0, py, bz1), (bx1, py, bz1),
+                    (bx1, py, bz0), (bx0, py, bz0))
+
+        quads = [
+            ('bottom', h_corners('bottom', 0.0, 1.0, 0.0), 0.45),
+            ('top', h_corners('top', l_lo, l_hi, 0.5), 1.00),
+            ('top', ((b_box[0], b_box[4], b_box[2]),
+                     (b_box[0], b_box[4], b_box[5]),
+                     (b_box[3], b_box[4], b_box[5]),
+                     (b_box[3], b_box[4], b_box[2])), 1.00),
+        ]
+        # 四个竖直面：按两个盒各自边界生成角点（含内部台阶立面）
+        for box in (a_box, b_box):
+            x0, y0, z0, x1, y1, z1 = box
+            quads.extend((
+                ('+x', ((x1, y0, z1), (x1, y1, z1), (x1, y1, z0), (x1, y0, z0)), 0.80),
+                ('-x', ((x0, y0, z0), (x0, y1, z0), (x0, y1, z1), (x0, y0, z1)), 0.80),
+                ('+z', ((x0, y0, z1), (x0, y1, z1), (x1, y1, z1), (x1, y0, z1)), 0.70),
+                ('-z', ((x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (x0, y0, z0)), 0.70),
+            ))
+        return quads
+
+    def _stair_uvs(self, face_key, corners, uv_set):
+        u0, v0, u1, v1 = uv_set.get(face_key) or uv_set['side']
+        out = []
+        for vx, vy, vz in corners:
+            if face_key == 'top':
+                fu, fv = vx, vz
+            elif face_key == 'bottom':
+                fu, fv = 1 - vz, vx
+            elif face_key == '+x':
+                fu, fv = 1 - vz, vy
+            elif face_key == '-x':
+                fu, fv = vz, vy
+            elif face_key == '+z':
+                fu, fv = vx, vy
+            else:
+                fu, fv = 1 - vx, vy
+            out.append((u0 + (u1 - u0) * fu, v0 + (v1 - v0) * fv))
+        return out
+
+    def _make_stairs_icon_mesh(self, block_id):
+        """把 L 形楼梯的正交斜投影画成 2D 图标（与现有顶/左/右三面图标风格一致）。"""
+        uv_set = self.uvs[block_id]
+        quads = self._stair_local_quads('south')
+        projected = []
+        for face_key, corners, shade in quads:
+            pts3 = [(x - 0.5, y - 0.5, z - 0.5) for x, y, z in corners]
+            pts2 = [((x - z) * 0.5, (x + z) * 0.25 + y * 0.5) for x, y, z in pts3]
+            # 视方向朝 (1,-1,1)：该点积越大越远，远的先画（画家算法）
+            depth = sum(x - y + z for x, y, z in pts3) / 4.0
+            uvs = self._stair_uvs(face_key, corners, uv_set)
+            projected.append((depth, pts2, uvs, shade))
+        projected.sort(key=lambda item: item[0], reverse=True)
+
+        vertices, triangles, uvs, colors = [], [], [], []
+        for _depth, pts2, quad_uv, shade in projected:
+            start = len(vertices)
+            for (px, py), (uu, vv) in zip(pts2, quad_uv):
+                vertices.append((px, py, 0))
+                uvs.append((uu, vv))
+                colors.append((shade, shade, shade, 1.0))
+            triangles.extend(((start, start + 1, start + 2),
+                              (start, start + 2, start + 3)))
+        return Mesh(vertices=vertices, triangles=triangles, uvs=uvs,
+                    colors=colors, mode='triangle')
+
+    def _make_stairs_solid_mesh(self, block_id):
+        """手持/第三人称展示用的 L 形实心楼梯网格（默认朝 north，居中于原点）。"""
+        uv_set = self.uvs[block_id]
+        quads = self._stair_local_quads('north')
+        vertices, triangles, uvs, colors = [], [], [], []
+        for face_key, corners, shade in quads:
+            start = len(vertices)
+            quad_uv = self._stair_uvs(face_key, corners, uv_set)
+            for (lx, ly, lz), (uu, vv) in zip(corners, quad_uv):
+                vertices.append((lx - 0.5, ly - 0.5, lz - 0.5))
+                uvs.append((uu, vv))
+                colors.append((shade, shade, shade, 1.0))
+            triangles.extend(((start, start + 1, start + 2),
+                              (start, start + 2, start + 3)))
+        return Mesh(vertices=vertices, triangles=triangles, uvs=uvs,
+                    colors=colors, mode='triangle')

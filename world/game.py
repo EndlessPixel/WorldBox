@@ -636,18 +636,36 @@ class Game:
         return tx, hy, tz, layer
 
     @staticmethod
-    def _placement_states(block_id, normal):
-        """按放置面自动决定方块状态：目前支持 axis（原木沿法线方向倒下）。
+    def _placement_states(block_id, normal, player_yaw=None, hit_y=None, hy=None):
+        """按放置面/玩家朝向自动决定方块状态：axis（原木）、facing 与 half（楼梯）。
 
-        以后加朝向类方块，只要在新方块的 states 里声明并在这里补规则即可。
+        楼梯 facing 取玩家水平朝向（即楼梯上行方向，高阶在 facing 一侧）；
+        点击底面或命中格上半侧面时放倒置楼梯（half=top），否则为 bottom。
         """
-        if not block_id or 'axis' not in blocks.BLOCK_STATES.get(block_id, {}):
-            return None
-        if normal[0]:
-            return {'axis': 'x'}
-        if normal[2]:
-            return {'axis': 'z'}
-        return {'axis': 'y'}
+        schema = blocks.BLOCK_STATES.get(block_id, {})
+        states = {}
+        if 'axis' in schema:
+            if normal[0]:
+                states['axis'] = 'x'
+            elif normal[2]:
+                states['axis'] = 'z'
+            else:
+                states['axis'] = 'y'
+        if 'facing' in schema:
+            yaw = player_yaw if player_yaw is not None else 0.0
+            rad = math.radians(yaw)
+            fx, fz = math.sin(rad), math.cos(rad)
+            if abs(fx) > abs(fz):
+                states['facing'] = 'east' if fx > 0 else 'west'
+            else:
+                states['facing'] = 'south' if fz > 0 else 'north'
+        if 'half' in schema:
+            top_half = normal == (0, -1, 0)
+            if (not top_half and hit_y is not None and hy is not None
+                    and hit_y > hy + 0.5 + 1e-6):
+                top_half = True
+            states['half'] = 'top' if top_half else 'bottom'
+        return states or None
 
     def _drop_item(self):
         """丢弃：先丢手上的物品，否则清空当前快捷栏格。"""
@@ -1114,7 +1132,9 @@ class Game:
                     self._apply_block_edit({
                         'x': tx, 'y': ty, 'z': tz, 'layer': layer,
                         'action': 'set', 'block_id': block_id,
-                        'states': self._placement_states(block_id, normal) or {},
+                        'states': self._placement_states(
+                            block_id, normal, player_yaw=self.player.yaw,
+                            hit_y=hit_y, hy=hy) or {},
                     })
 
         if self.ui.crosshair.enabled != active:

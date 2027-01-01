@@ -13,8 +13,9 @@ from panda3d.core import TransparencyAttrib
 from ursina import Entity, Mesh, color, destroy
 
 from . import config
-from .blocks import (BLOCKS, DEFAULT_BLOCK_ID, SLAB_HEIGHT, is_slab,
-                     normalize_states, variant_key)
+from .blocks import (BLOCKS, DEFAULT_BLOCK_ID, SLAB_HEIGHT, block_boxes,
+                     is_slab, is_stairs, normalize_states, states_for,
+                     variant_key)
 from .components import BLOCK_STATE, ComponentStore
 from .materials import BlockMaterials
 
@@ -148,7 +149,7 @@ class VoxelWorld:
         self.dirty_chunks.add(self.chunk_coord(x, z))
 
     def segments(self, x, y, z):
-        """该格的实体段 [(y0, y1, block_id)]，按高度从低到高。"""
+        """该格的实体竖直包络 [(y0, y1, block_id)]（楼梯返回整格包络供选择/挖掘用）。"""
         out = []
         lower = self.world_blocks.get((x, y, z))
         if lower is not None:
@@ -156,6 +157,23 @@ class VoxelWorld:
         upper = self.world_uppers.get((x, y, z))
         if upper is not None:
             out.append((y + HALF, y + 1.0, upper))
+        return out
+
+    def cell_boxes(self, x, y, z):
+        """该格全部实心盒 [(x0,y0,z0, x1,y1,z1, layer, block_id), ...]（世界坐标）。
+
+        半砖是半高盒，楼梯是「下半整板 + 高阶侧上半」两个盒，整块是一个整盒。
+        碰撞、支撑与射线求交都基于这些真实盒，而不是整格外包络。
+        """
+        out = []
+        for layer, bid in ((0, self.world_blocks.get((x, y, z))),
+                           (1, self.world_uppers.get((x, y, z)))):
+            if bid is None:
+                continue
+            st = self.components.get(BLOCK_STATE, (x, y, z, layer))
+            for (lx0, ly0, lz0, lx1, ly1, lz1) in block_boxes(bid, st, layer):
+                out.append((x + lx0, y + ly0, z + lz0,
+                            x + lx1, y + ly1, z + lz1, layer, bid))
         return out
 
     def segment_at_height(self, x, y, z, hit_y):
@@ -278,18 +296,45 @@ class VoxelWorld:
                 return True
         return False
 
-    def _segment_blocked(self, x, y, z, low, high):
-        """邻居是否完全遮住 [low, high] 这段竖直区间。"""
-        for (c, d, _) in self.segments(x, y, z):
-            if c <= low + 1e-6 and d >= high - 1e-6:
+    def _segment_blocked(self, nx, ny, nz, low, high, dx=0, dz=0):
+        """相邻格紧贴共用面的实体盒是否遮住 [low, high] 竖直带（按全宽侧面计）。
+
+        只看贴着共用面的盒，且楼梯内部的高阶盒不会越过格边界，
+        避免相邻楼梯被当成整格而多遮掉邻居半个侧面。
+        """
+        boxes = self.cell_boxes(nx, ny, nz)
+        for b in boxes:
+            if dx == 1:
+                touching = abs(b[0] - nx) < 1e-6
+            elif dx == -1:
+                touching = abs(b[3] - (nx + 1.0)) < 1e-6
+            elif dz == 1:
+                touching = abs(b[2] - nz) < 1e-6
+            else:
+                touching = abs(b[5] - (nz + 1.0)) < 1e-6
+            if touching and b[1] <= low + 1e-6 and b[4] >= high - 1e-6:
+                return True
+        return False
+
+    @staticmethod
+    def _boxes_cover_face(boxes, normal, plane, bounds):
+        """neighbor 侧（法线朝外）的盒子是否有某个盒完整覆盖面上矩形 bounds。"""
+        axis = 0 if normal[0] else (1 if normal[1] else 2)
+        others = [k for k in (0, 1, 2) if k != axis]
+        for b in boxes:
+            edge = b[axis] if normal[axis] > 0 else b[axis + 3]
+            if abs(edge - plane) > 1e-6:
+                continue
+            if all(b[k] <= bounds[k] + 1e-6 and b[k + 3] >= bounds[k + 3] - 1e-6
+                   for k in others):
                 return True
         return False
 
     def build_chunk_mesh(self, cx, cz):
         """把一个区块里所有暴露面合并成一个 Mesh（顶点颜色 + 方块表颜色）。
 
-        按 0.5 米的粒度切分：整块是 1.0 的一段，半砖是 0.5 的一段；
-        邻居完全遮住的段不画，只被遮住一半的段只画没被遮住的那一半。
+        整块/半砖按 0.5 米段合并，楼梯按「整半板 + 高阶半块」绘制 L 形网格；
+        侧面贴图按在 1 格内的局部 UV 区间裁剪，邻居遮挡按真实实体盒判断。
         """
         vertices, triangles, colors, uvs = [], [], [], []
         for (x, y, z) in self.chunk_blocks.get((cx, cz), ()):
@@ -300,32 +345,74 @@ class VoxelWorld:
 
             for (y0, y1, block_id) in segments:
                 layer = 0 if abs(y0 - y) < 1e-6 else 1
-                state_key = variant_key(
-                    block_id, self.components.get(BLOCK_STATE,
-                                                 (x, y, z, layer)))
+                state_diff = self.components.get(BLOCK_STATE, (x, y, z, layer))
+                state_key = variant_key(block_id, state_diff)
                 uv_set = (self.materials.uvs.get(state_key)
                           or self.materials.uvs.get(block_id)
                           or self.materials.uvs[DEFAULT_BLOCK_ID])
 
-                def add_face(corners, shade, face_key, v_frac=None):
+                def add_face(corners, shade, face_key, v_frac=None, uv_coords=None):
                     start = len(vertices)
                     factor = shade * checker
                     u0, v0, u1, v1 = uv_set.get(face_key) or uv_set['side']
-                    if v_frac is not None:
-                        # 按段在格内的高度比例裁剪贴图（半砖取下半、上下
-                        # 半砖各取一半），而不是把整张贴图压扁。用比例而非
-                        # 绝对 v，方向面换了贴图行也不会采样错位。
-                        a, b = v_frac
-                        full0, full1 = v0, v1
-                        v0 = full0 + (full1 - full0) * a
-                        v1 = full0 + (full1 - full0) * b
-                    face_uv = ((u0, v0), (u0, v1), (u1, v1), (u1, v0))
+                    if uv_coords is not None:
+                        face_uv = [(u0 + (u1 - u0) * fu, v0 + (v1 - v0) * fv)
+                                   for fu, fv in uv_coords]
+                    else:
+                        if v_frac is not None:
+                            # 按段在格内的高度比例裁剪贴图（半砖取下半），用比例而非
+                            # 绝对 v，方向面换了贴图行也不会采样错位。
+                            a, b = v_frac
+                            full0, full1 = v0, v1
+                            v0 = full0 + (full1 - full0) * a
+                            v1 = full0 + (full1 - full0) * b
+                        face_uv = ((u0, v0), (u0, v1), (u1, v1), (u1, v0))
                     for (vx, vy, vz), (uu, vv) in zip(corners, face_uv):
                         vertices.append((vx, vy, vz))
                         colors.append((factor, factor, factor, 1.0))
                         uvs.append((uu, vv))
                     triangles.extend(((start, start + 1, start + 2),
                                       (start, start + 2, start + 3)))
+
+                def emit_box_quad(face_key, bounds):
+                    bx0, by0, bz0, bx1, by1, bz1 = bounds
+                    if face_key == 'top':
+                        corners = ((bx0, by1, bz0), (bx0, by1, bz1),
+                                   (bx1, by1, bz1), (bx1, by1, bz0))
+                        u_loc = lambda vx, vy, vz: (vx - x, vz - z)
+                        shade = 1.00
+                    elif face_key == 'bottom':
+                        corners = ((bx0, by0, bz1), (bx1, by0, bz1),
+                                   (bx1, by0, bz0), (bx0, by0, bz0))
+                        u_loc = lambda vx, vy, vz: (1 - (vz - z), vx - x)
+                        shade = 0.45
+                    elif face_key == '+x':
+                        corners = ((bx1, by0, bz1), (bx1, by1, bz1),
+                                   (bx1, by1, bz0), (bx1, by0, bz0))
+                        u_loc = lambda vx, vy, vz: (1 - (vz - z), vy - y)
+                        shade = 0.80
+                    elif face_key == '-x':
+                        corners = ((bx0, by0, bz0), (bx0, by1, bz0),
+                                   (bx0, by1, bz1), (bx0, by0, bz1))
+                        u_loc = lambda vx, vy, vz: (vz - z, vy - y)
+                        shade = 0.80
+                    elif face_key == '+z':
+                        corners = ((bx0, by0, bz1), (bx0, by1, bz1),
+                                   (bx1, by1, bz1), (bx1, by0, bz1))
+                        u_loc = lambda vx, vy, vz: (vx - x, vy - y)
+                        shade = 0.70
+                    else:  # -z
+                        corners = ((bx1, by0, bz0), (bx1, by1, bz0),
+                                   (bx0, by1, bz0), (bx0, by0, bz0))
+                        u_loc = lambda vx, vy, vz: (1 - (vx - x), vy - y)
+                        shade = 0.70
+                    uv_coords = [u_loc(*c) for c in corners]
+                    add_face(corners, shade, face_key, uv_coords=uv_coords)
+
+                if is_stairs(block_id):
+                    self._emit_stairs_faces(x, y, z, block_id, state_diff,
+                                            emit_box_quad, uv_set)
+                    continue
 
                 # 顶面：被上方方块覆盖时不可见
                 if not self._covers_plane(x, y + 1, z, y1):
@@ -344,7 +431,8 @@ class VoxelWorld:
                     low = y0
                     while low < y1 - 1e-6:
                         high = min(low + HALF, y1)
-                        if not self._segment_blocked(x + dx, y, z + dz, low, high):
+                        if not self._segment_blocked(x + dx, y, z + dz, low, high,
+                                                     dx, dz):
                             if dx == 1:
                                 corners = ((x + 1, low, z + 1), (x + 1, high, z + 1),
                                            (x + 1, high, z), (x + 1, low, z))
@@ -363,6 +451,86 @@ class VoxelWorld:
 
         return Mesh(vertices=vertices, triangles=triangles, colors=colors, uvs=uvs,
                     mode='triangle')
+
+    def _emit_stairs_faces(self, x, y, z, block_id, state_diff, emit_quad, uv_set):
+        """绘制单格楼梯的暴露面（bottom 正放 / top 倒置通用）。"""
+        full_st = states_for(block_id, state_diff)
+        half = full_st.get('half', 'bottom')
+        facing = full_st.get('facing', 'north')
+        axis_is_x = facing in ('east', 'west')
+
+        # block_boxes: 第 0 个是整半板 A，第 1 个是高阶/下垂边 B
+        a_box, b_box = block_boxes(block_id, state_diff, 0)
+        # B 在朝向轴上的半格区间与互补 L 区间（A 暴露出来的那半）
+        if axis_is_x:
+            r_lo, r_hi = b_box[0], b_box[3]
+        else:
+            r_lo, r_hi = b_box[2], b_box[5]
+        l_lo, l_hi = (0.0, r_lo) if r_lo > 0.5 else (r_hi, 1.0)
+
+        def span_bounds(lo_a, hi_a, py, lo_c, hi_c):
+            # (沿朝向轴区间, 平面高度, 垂直轴区间) → 水平面 6 元组
+            if axis_is_x:
+                return (x + lo_a, py, z + lo_c, x + hi_a, py, z + hi_c)
+            return (x + lo_c, py, z + lo_a, x + hi_c, py, z + hi_a)
+
+        b_foot = (b_box[0], b_box[2], b_box[3], b_box[5])  # (bx0, bz0, bx1, bz1)
+
+        def b_rect(py):
+            bx0, bz0, bx1, bz1 = b_foot
+            return (x + bx0, py, z + bz0, x + bx1, py, z + bz1)
+
+        above_boxes = self.cell_boxes(x, y + 1, z)
+        below_boxes = self.cell_boxes(x, y - 1, z) if y > config.MIN_BLOCK_Y else []
+
+        if half == 'bottom':
+            # A 底面（贴地）
+            if y > config.MIN_BLOCK_Y and not self._boxes_cover_face(
+                    below_boxes, (0, -1, 0), y, (x, y, z, x + 1, y, z + 1)):
+                emit_quad('bottom', (x, y, z, x + 1, y, z + 1))
+            # A 顶面露出的 L 半区
+            emit_quad('top', span_bounds(l_lo, l_hi, y + 0.5, 0.0, 1.0))
+            # B 顶面
+            bt = b_rect(y + b_box[4])
+            if not self._boxes_cover_face(above_boxes, (0, 1, 0), y + 1.0, bt):
+                emit_quad('top', bt)
+        else:
+            # 倒置楼梯：A 顶面（贴顶）+ A 底面露出的 L 半区 + B 底面
+            top_rect = (x, y + 1.0, z, x + 1, y + 1.0, z + 1)
+            if not self._boxes_cover_face(above_boxes, (0, 1, 0), y + 1.0, top_rect):
+                emit_quad('top', top_rect)
+            emit_quad('bottom', span_bounds(l_lo, l_hi, y + a_box[1], 0.0, 1.0))
+            bb = b_rect(y + b_box[1])
+            if y > config.MIN_BLOCK_Y and not self._boxes_cover_face(
+                    below_boxes, (0, -1, 0), y, bb):
+                emit_quad('bottom', bb)
+
+        # 竖直侧面：贴格边界的面查邻居遮挡，内部台阶立面（riser）始终绘制
+        side_defs = (
+            ('+x', 1, 0), ('-x', -1, 0), ('+z', 0, 1), ('-z', 0, -1),
+        )
+        for box in (a_box, b_box):
+            bx0, by0, bz0, bx1, by1, bz1 = box
+            wy0, wy1 = y + by0, y + by1
+            for face_key, dx, dz in side_defs:
+                if face_key == '+x':
+                    plane, boundary = x + bx1, abs(bx1 - 1.0) < 1e-6
+                    bounds = (x + bx1, wy0, z + bz0, x + bx1, wy1, z + bz1)
+                elif face_key == '-x':
+                    plane, boundary = x + bx0, abs(bx0) < 1e-6
+                    bounds = (x + bx0, wy0, z + bz0, x + bx0, wy1, z + bz1)
+                elif face_key == '+z':
+                    plane, boundary = z + bz1, abs(bz1 - 1.0) < 1e-6
+                    bounds = (x + bx0, wy0, z + bz1, x + bx1, wy1, z + bz1)
+                else:
+                    plane, boundary = z + bz0, abs(bz0) < 1e-6
+                    bounds = (x + bx0, wy0, z + bz0, x + bx1, wy1, z + bz0)
+                if boundary:
+                    neighbor_boxes = self.cell_boxes(x + dx, y, z + dz)
+                    if self._boxes_cover_face(neighbor_boxes, (dx, 0, dz),
+                                              plane, bounds):
+                        continue
+                emit_quad(face_key, bounds)
 
     def rebuild_chunk(self, cx, cz):
         """重建一个区块网格。
@@ -449,40 +617,53 @@ class VoxelWorld:
 
     # ---------- 查询 ----------
     @staticmethod
-    def _segment_hit(oy, dy, y0, y1, t_enter, t_exit):
-        """射线与竖直段 [y0, y1] 的交点。
-
-        返回 (进入时间, 命中高度)；这段没被射线穿过则返回 (None, None)。
-        命中高度取"射线先碰到的那一面"：向下射线碰到段顶，向上射线碰到段底。
-        """
-        if dy > 1e-9:
-            t_in, t_out = (y0 - oy) / dy, (y1 - oy) / dy
-            hit_y = y0
-        elif dy < -1e-9:
-            t_in, t_out = (y1 - oy) / dy, (y0 - oy) / dy
-            hit_y = y1
-        else:
-            if y0 - 1e-6 <= oy <= y1 + 1e-6:
-                return t_exit, oy          # 水平射线穿过该段（命中侧面）
-            return None, None
-        if t_out < t_enter - 1e-6 or t_in > t_exit + 1e-6:
-            return None, None
-        if t_in < t_enter - 1e-6:
-            # 进入该格时已经在段内部：命中迎面那一面
-            return t_enter, (y1 if dy < 0 else y0)
-        return t_in, hit_y
+    def _ray_box(ox, oy, oz, dx, dy, dz, box, t_cell_in, t_cell_out, max_dist):
+        """射线与单个实心盒求交：返回格内最近命中 (t_hit, normal)，未命中 None。"""
+        tmin = -float('inf')
+        tmax = float('inf')
+        normal = (0, 0, 0)
+        origins = (ox, oy, oz)
+        dirs = (dx, dy, dz)
+        for axis in range(3):
+            o, d = origins[axis], dirs[axis]
+            bmin, bmax = box[axis], box[axis + 3]
+            if abs(d) < 1e-12:
+                if o < bmin or o > bmax:
+                    return None
+                continue
+            t1, t2 = (bmin - o) / d, (bmax - o) / d
+            sign = -1 if d > 0 else 1
+            if t1 > t2:
+                t1, t2 = t2, t1
+            if t1 > tmin:
+                tmin = t1
+                normal = tuple(sign if i == axis else 0 for i in range(3))
+            if t2 < tmax:
+                tmax = t2
+            if tmin > tmax:
+                return None
+        start = max(tmin, t_cell_in, 0.0)
+        end = min(tmax, t_cell_out)
+        if end < start - 1e-6 or start > max_dist:
+            return None
+        if normal == (0, 0, 0):
+            # 起点在盒内部（如准星贴墙）：按迎面法线兜底
+            normal = (0, 1, 0)
+        return start, normal
 
     def raycast(self, origin, direction, max_distance):
-        """体素 DDA：返回 (命中方块坐标, 命中面法线, 命中高度)，未命中返回 None。
+        """体素 DDA + 格内真实盒求交：返回 (命中格坐标, 命中面法线, 命中高度)。
 
-        命中高度是实体真实表面（半砖顶面在 y+0.5），用于判断放置到哪一层。
+        半砖与楼梯（含台阶立面、高阶顶面、倒置底面）按真实几何面命中，
+        hit_y 为命中的真实表面高度，供放置层级与高度判断使用。
         """
         length = math.sqrt(direction[0] ** 2 + direction[1] ** 2 + direction[2] ** 2)
         if length == 0:
             return None
         dx, dy, dz = direction[0] / length, direction[1] / length, direction[2] / length
+        ox, oy, oz = origin[0], origin[1], origin[2]
 
-        x, y, z = math.floor(origin[0]), math.floor(origin[1]), math.floor(origin[2])
+        x, y, z = math.floor(ox), math.floor(oy), math.floor(oz)
         step_x = 1 if dx > 0 else -1
         step_y = 1 if dy > 0 else -1
         step_z = 1 if dz > 0 else -1
@@ -491,53 +672,36 @@ class VoxelWorld:
         t_delta_x = abs(1.0 / dx) if dx else inf
         t_delta_y = abs(1.0 / dy) if dy else inf
         t_delta_z = abs(1.0 / dz) if dz else inf
-        t_max_x = ((x + 1 - origin[0]) / dx) if dx > 0 else (((x - origin[0]) / dx) if dx < 0 else inf)
-        t_max_y = ((y + 1 - origin[1]) / dy) if dy > 0 else (((y - origin[1]) / dy) if dy < 0 else inf)
-        t_max_z = ((z + 1 - origin[2]) / dz) if dz > 0 else (((z - origin[2]) / dz) if dz < 0 else inf)
+        t_max_x = ((x + 1 - ox) / dx) if dx > 0 else (((x - ox) / dx) if dx < 0 else inf)
+        t_max_y = ((y + 1 - oy) / dy) if dy > 0 else (((y - oy) / dy) if dy < 0 else inf)
+        t_max_z = ((z + 1 - oz) / dz) if dz > 0 else (((z - oz) / dz) if dz < 0 else inf)
 
-        normal = (0, 0, 0)
         t_enter = 0.0
         t_exit = min(t_max_x, t_max_y, t_max_z)
         for _ in range(128):
             if t_enter > max_distance:
                 break
-            # 从侧面进入该格时的高度：射线此时已在该段的竖直区间内，
-            # 命中的是这一格的侧面，不能误判成顶面/底面
-            entry_y = origin[1] + dy * t_enter
-            # 竖直射线按方向取最近的段：向下先撞最高段，向上先撞最低段
-            segments = self.segments(x, y, z)
-            if dy < -1e-9:
-                segments = list(reversed(segments))
-            for (y0, y1, _bid) in segments:
-                if (normal != (0, 0, 0) and normal[1] == 0
-                        and y0 - 1e-6 <= entry_y <= y1 + 1e-6):
-                    return (x, y, z), normal, entry_y
-                t_in, hit_y = self._segment_hit(origin[1], dy, y0, y1,
-                                               t_enter, t_exit)
-                if t_in is None:
-                    continue
-                if dy < -1e-9:
-                    face_normal = (0, 1, 0)      # 向下射线：命中顶面
-                elif dy > 1e-9:
-                    face_normal = (0, -1, 0)     # 向上射线：命中底面
-                else:
-                    face_normal = normal        # 水平射线：命中侧面
-                return (x, y, z), face_normal, hit_y
+            best = None
+            for b in self.cell_boxes(x, y, z):
+                hit = self._ray_box(ox, oy, oz, dx, dy, dz, b,
+                                    t_enter, t_exit, max_distance)
+                if hit is not None and (best is None or hit[0] < best[0]):
+                    best = hit
+            if best is not None:
+                t_hit, face_normal = best
+                return (x, y, z), face_normal, oy + dy * t_hit
             if t_max_x < t_max_y and t_max_x < t_max_z:
                 x += step_x
                 t_enter, t_exit = t_max_x, t_max_x + t_delta_x
                 t_max_x += t_delta_x
-                normal = (-step_x, 0, 0)
             elif t_max_y < t_max_z:
                 y += step_y
                 t_enter, t_exit = t_max_y, t_max_y + t_delta_y
                 t_max_y += t_delta_y
-                normal = (0, -step_y, 0)
             else:
                 z += step_z
                 t_enter, t_exit = t_max_z, t_max_z + t_delta_z
                 t_max_z += t_delta_z
-                normal = (0, 0, -step_z)
         return None
 
     @staticmethod
@@ -570,41 +734,64 @@ class VoxelWorld:
             return config.FALL_LIMIT_Y
         top = min(config.MAX_BLOCK_Y - 1,
                   math.floor(feet_y + SUPPORT_TOLERANCE))
+        limit = feet_y + SUPPORT_TOLERANCE
         for y in range(top, config.MIN_BLOCK_Y - 1, -1):
-            for (_y0, y1, _) in reversed(self.segments(ix, y, iz)):
-                if y1 <= feet_y + SUPPORT_TOLERANCE:
-                    return y1
+            best_y = None
+            for b in self.cell_boxes(ix, y, iz):
+                if not (b[0] - 1e-6 <= x <= b[3] + 1e-6
+                        and b[2] - 1e-6 <= z <= b[5] + 1e-6):
+                    continue
+                if b[4] <= limit and (best_y is None or b[4] > best_y):
+                    best_y = b[4]
+            if best_y is not None:
+                return best_y
         return config.FALL_LIMIT_Y
 
     def support_height_at(self, x, z, feet_y, radius):
-        """玩家碰撞体积（AABB）覆盖的所有列里的最高支撑面。
+        """玩家碰撞体积（AABB 足迹）覆盖的实心盒中可支撑的最高顶面。
 
-        任意一角还压在方块上就算有支撑，避免中心点刚离开方块就穿模下坠。
+        按真实盒（半砖/楼梯高低台）计算：站在楼梯低阶上是 y+0.5，
+        踩到高阶一侧则是 y+1.0，不会悬空或陷进台阶。
         """
         if radius <= 0:
             return self.ground_height_at(x, z, feet_y)
-        best = config.FALL_LIMIT_Y
-        for cx, cz in self.columns(x, z, radius):
-            height = self.ground_height_at(cx + .5, cz + .5, feet_y)
-            if height > best:
-                best = height
-        return best
+        limit = feet_y + SUPPORT_TOLERANCE
+        cols = list(self.columns(x, z, radius))
+        top = min(config.MAX_BLOCK_Y - 1, math.floor(limit))
+        for cy in range(top, config.MIN_BLOCK_Y - 1, -1):
+            best_y = None
+            for cx, cz in cols:
+                for b in self.cell_boxes(cx, cy, cz):
+                    if b[4] > limit:
+                        continue
+                    if (b[0] < x + radius and b[3] > x - radius
+                            and b[2] < z + radius and b[5] > z - radius):
+                        if best_y is None or b[4] > best_y:
+                            best_y = b[4]
+            if best_y is not None:
+                return best_y
+        return config.FALL_LIMIT_Y
 
     def body_overlap_top(self, x, z, feet_y, height, radius):
-        """AABB 范围内与身体竖直区间重叠的实体里最高的顶面；没有则返回 None。
+        """AABB 范围内与身体竖直区间重叠的实心盒里最高的顶面；没有则 None。
 
-        脚下的方块（顶面不高于脚部）不算重叠，因此站在半砖上不会被自己挡住。
+        脚下的盒（顶面不高于脚部）不算重叠，因此站在半砖或楼梯低阶上
+        不会被自身脚下的台阶挡住。
         """
         bottom_limit = math.floor(feet_y + 0.001)
         top_limit = math.ceil(feet_y + height - 0.001)
+        eps = 1e-6
         highest = None
         for cx, cz in self.columns(x, z, radius, strict=True):
             for cy in range(bottom_limit, top_limit + 1):
-                for (block_bottom, block_top, _) in self.segments(cx, cy, cz):
-                    if block_top <= feet_y + SUPPORT_TOLERANCE:
-                        continue                   # 已经踩在脚下的方块
-                    if block_bottom >= feet_y + height - SUPPORT_TOLERANCE:
+                for b in self.cell_boxes(cx, cy, cz):
+                    if not (b[0] < x + radius - eps and b[3] > x - radius + eps
+                            and b[2] < z + radius - eps and b[5] > z - radius + eps):
+                        continue
+                    if b[4] <= feet_y + SUPPORT_TOLERANCE:
+                        continue                   # 已经踩在脚下的盒
+                    if b[1] >= feet_y + height - SUPPORT_TOLERANCE:
                         continue                   # 高过头顶，不算撞到
-                    if highest is None or block_top > highest:
-                        highest = block_top
+                    if highest is None or b[4] > highest:
+                        highest = b[4]
         return highest
