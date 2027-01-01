@@ -791,7 +791,8 @@ class Game:
         """按放置面/玩家朝向自动决定方块状态：axis（原木）、facing 与 half（楼梯）。
 
         楼梯 facing 取玩家水平朝向（即楼梯上行方向，高阶在 facing 一侧）；
-        点击底面或命中格上半侧面时放倒置楼梯（half=top），否则为 bottom。
+        只有点击方块底面（悬在天花板下）时放倒置楼梯（half=top），
+        点击顶面或侧面均放正放楼梯（half=bottom），与 Minecraft 一致。
         """
         schema = blocks.BLOCK_STATES.get(block_id, {})
         states = {}
@@ -811,11 +812,7 @@ class Game:
             else:
                 states['facing'] = 'south' if fz > 0 else 'north'
         if 'half' in schema:
-            top_half = normal == (0, -1, 0)
-            if (not top_half and hit_y is not None and hy is not None
-                    and hit_y > hy + 0.5 + 1e-6):
-                top_half = True
-            states['half'] = 'top' if top_half else 'bottom'
+            states['half'] = 'top' if normal == (0, -1, 0) else 'bottom'
         return states or None
 
     def _drop_item(self):
