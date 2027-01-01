@@ -13,7 +13,8 @@ from panda3d.core import TransparencyAttrib
 from ursina import Entity, Mesh, color, destroy
 
 from . import config
-from .blocks import (BLOCKS, DEFAULT_BLOCK_ID, SLAB_HEIGHT, block_boxes,
+from .blocks import (BLOCKS, DEFAULT_BLOCK_ID, SLAB_HEIGHT, STAIR_AXIS,
+                     STAIR_CCW, STAIR_DIRS, STAIR_OPPOSITE, block_boxes,
                      is_slab, is_stairs, normalize_states, states_for,
                      variant_key)
 from .components import BLOCK_STATE, ComponentStore
@@ -314,6 +315,88 @@ class VoxelWorld:
                 if layer in (0, 1):
                     self.components.restore_pos((x, y, z, layer), comps)
             self.record_edit(x, y, z)
+        self._recompute_all_stair_shapes()
+
+    # ---------- 楼梯转角 ----------
+    def _stair_state_at(self, x, y, z):
+        block_id = self.world_blocks.get((x, y, z))
+        if not is_stairs(block_id):
+            return None
+        return block_id, states_for(
+            block_id, self.components.get(BLOCK_STATE, (x, y, z, 0)))
+
+    def _can_take_stair_shape(self, x, y, z, facing, half, direction):
+        dx, dz = STAIR_DIRS[direction]
+        neighbor = self._stair_state_at(x + dx, y, z + dz)
+        if neighbor is None:
+            return True
+        other = neighbor[1]
+        return (other.get('facing') != facing
+                or other.get('half') != half)
+
+    def compute_stair_shape(self, x, y, z, block_id, states):
+        """按 MC 规则由前后相邻楼梯推导 shape（straight / inner_* / outer_*）。"""
+        facing = states.get('facing', 'north')
+        half = states.get('half', 'bottom')
+        dx, dz = STAIR_DIRS[facing]
+        front = self._stair_state_at(x + dx, y, z + dz)
+        if (front is not None and front[1].get('half') == half
+                and STAIR_AXIS.get(front[1].get('facing')) != STAIR_AXIS[facing]):
+            front_facing = front[1].get('facing')
+            if self._can_take_stair_shape(x, y, z, facing, half,
+                                          STAIR_OPPOSITE[front_facing]):
+                return ('outer_left' if front_facing == STAIR_CCW[facing]
+                        else 'outer_right')
+        dx, dz = STAIR_DIRS[STAIR_OPPOSITE[facing]]
+        back = self._stair_state_at(x + dx, y, z + dz)
+        if (back is not None and back[1].get('half') == half
+                and STAIR_AXIS.get(back[1].get('facing')) != STAIR_AXIS[facing]):
+            back_facing = back[1].get('facing')
+            if self._can_take_stair_shape(x, y, z, facing, half, back_facing):
+                return ('inner_left' if back_facing == STAIR_CCW[facing]
+                        else 'inner_right')
+        return 'straight'
+
+    def _set_stair_shape(self, x, y, z, block_id, states, new_shape, record=True):
+        updated = dict(states)
+        updated['shape'] = new_shape
+        self.components.set(BLOCK_STATE, (x, y, z, 0),
+                            normalize_states(block_id, updated))
+        if record:
+            self.record_edit(x, y, z)
+
+    def refresh_stair_shapes(self, x, y, z):
+        """方块变更后重算同层 3×3 邻域楼梯的转角形状并重建受影响区块。"""
+        changed_chunks = set()
+        for ox in (-1, 0, 1):
+            for oz in (-1, 0, 1):
+                nx, nz = x + ox, z + oz
+                if not (0 <= nx < config.WORLD_SIZE
+                        and 0 <= nz < config.WORLD_SIZE):
+                    continue
+                info = self._stair_state_at(nx, y, nz)
+                if info is None:
+                    continue
+                block_id, st = info
+                new_shape = self.compute_stair_shape(nx, y, nz, block_id, st)
+                if new_shape == st.get('shape', 'straight'):
+                    continue
+                self._set_stair_shape(nx, y, nz, block_id, st, new_shape)
+                changed_chunks.add(self.chunk_coord(nx, nz))
+        for cx, cz in changed_chunks:
+            self.rebuild_chunk(cx, cz)
+        return changed_chunks
+
+    def _recompute_all_stair_shapes(self):
+        """读档/快照后统一重算楼梯转角（旧存档没有 shape 时也能自动拼接）。"""
+        for (x, y, z) in list(self.world_blocks):
+            info = self._stair_state_at(x, y, z)
+            if info is None:
+                continue
+            block_id, st = info
+            new_shape = self.compute_stair_shape(x, y, z, block_id, st)
+            if new_shape != st.get('shape', 'straight'):
+                self._set_stair_shape(x, y, z, block_id, st, new_shape)
 
     # ---------- 网格 ----------
     def block_top(self, x, y, z):
@@ -499,85 +582,89 @@ class VoxelWorld:
                     mode='triangle')
 
     def _emit_stairs_faces(self, x, y, z, block_id, state_diff, emit_quad, uv_set):
-        """绘制单格楼梯的暴露面（bottom 正放 / top 倒置通用）。"""
-        full_st = states_for(block_id, state_diff)
-        half = full_st.get('half', 'bottom')
-        facing = full_st.get('facing', 'north')
-        axis_is_x = facing in ('east', 'west')
+        """绘制单格楼梯的暴露面（直跑/内外转角、正放/倒置通用）。
 
-        # block_boxes: 第 0 个是整半板 A，第 1 个是高阶/下垂边 B
-        a_box, b_box = block_boxes(block_id, state_diff, 0)
-        # B 在朝向轴上的半格区间与互补 L 区间（A 暴露出来的那半）
-        if axis_is_x:
-            r_lo, r_hi = b_box[0], b_box[3]
-        else:
-            r_lo, r_hi = b_box[2], b_box[5]
-        # B 占高半格 [0.5,1]（r_lo=0.5）时补集是 [0,0.5]；B 占低半格时补集是 [0.5,1]
-        l_lo, l_hi = (0.0, 0.5) if r_lo > 0.0 else (0.5, 1.0)
+        楼梯实心盒全部对齐 0.5 米子格，用 2×2×2 占位掩码逐子格面剔除：
+        同格内部面不画，贴格边界的面按邻居真实实心盒遮挡，转角与直跑无缝拼接。
+        """
+        boxes = block_boxes(block_id, state_diff, 0)
+        mask = set()
+        for ix in (0, 1):
+            for iy in (0, 1):
+                for iz in (0, 1):
+                    # 用局部格内坐标（0..1）与 block_boxes 的局部盒比较
+                    cx = (ix + 0.5) * HALF
+                    cy = (iy + 0.5) * HALF
+                    cz = (iz + 0.5) * HALF
+                    if any(b[0] <= cx <= b[3] and b[1] <= cy <= b[4]
+                           and b[2] <= cz <= b[5] for b in boxes):
+                        mask.add((ix, iy, iz))
 
-        def span_bounds(lo_a, hi_a, py, lo_c, hi_c):
-            # (沿朝向轴区间, 平面高度, 垂直轴区间) → 水平面 6 元组
-            if axis_is_x:
-                return (x + lo_a, py, z + lo_c, x + hi_a, py, z + hi_c)
-            return (x + lo_c, py, z + lo_a, x + hi_c, py, z + hi_a)
-
-        b_foot = (b_box[0], b_box[2], b_box[3], b_box[5])  # (bx0, bz0, bx1, bz1)
-
-        def b_rect(py):
-            bx0, bz0, bx1, bz1 = b_foot
-            return (x + bx0, py, z + bz0, x + bx1, py, z + bz1)
-
+        side_boxes = {
+            '+x': self.cell_boxes(x + 1, y, z),
+            '-x': self.cell_boxes(x - 1, y, z),
+            '+z': self.cell_boxes(x, y, z + 1),
+            '-z': self.cell_boxes(x, y, z - 1),
+        }
         above_boxes = self.cell_boxes(x, y + 1, z)
-        below_boxes = self.cell_boxes(x, y - 1, z) if y > config.MIN_BLOCK_Y else []
+        below_boxes = (self.cell_boxes(x, y - 1, z)
+                       if y > config.MIN_BLOCK_Y else [])
 
-        if half == 'bottom':
-            # A 底面（贴地）
-            if y > config.MIN_BLOCK_Y and not self._boxes_cover_face(
-                    below_boxes, (0, -1, 0), y, (x, y, z, x + 1, y, z + 1)):
-                emit_quad('bottom', (x, y, z, x + 1, y, z + 1))
-            # A 顶面露出的 L 半区
-            emit_quad('top', span_bounds(l_lo, l_hi, y + 0.5, 0.0, 1.0))
-            # B 顶面
-            bt = b_rect(y + b_box[4])
-            if not self._boxes_cover_face(above_boxes, (0, 1, 0), y + 1.0, bt):
-                emit_quad('top', bt)
-        else:
-            # 倒置楼梯：A 顶面（贴顶）+ A 底面露出的 L 半区 + B 底面
-            top_rect = (x, y + 1.0, z, x + 1, y + 1.0, z + 1)
-            if not self._boxes_cover_face(above_boxes, (0, 1, 0), y + 1.0, top_rect):
-                emit_quad('top', top_rect)
-            emit_quad('bottom', span_bounds(l_lo, l_hi, y + a_box[1], 0.0, 1.0))
-            bb = b_rect(y + b_box[1])
-            if y > config.MIN_BLOCK_Y and not self._boxes_cover_face(
-                    below_boxes, (0, -1, 0), y, bb):
-                emit_quad('bottom', bb)
+        for (ix, iy, iz) in sorted(mask):
+            bx0 = x + ix * HALF
+            by0 = y + iy * HALF
+            bz0 = z + iz * HALF
+            bx1, by1, bz1 = bx0 + HALF, by0 + HALF, bz0 + HALF
+            sub = (bx0, by0, bz0, bx1, by1, bz1)
 
-        # 竖直侧面：贴格边界的面查邻居遮挡，内部台阶立面（riser）始终绘制
-        side_defs = (
-            ('+x', 1, 0), ('-x', -1, 0), ('+z', 0, 1), ('-z', 0, -1),
-        )
-        for box in (a_box, b_box):
-            bx0, by0, bz0, bx1, by1, bz1 = box
-            wy0, wy1 = y + by0, y + by1
-            for face_key, dx, dz in side_defs:
-                if face_key == '+x':
-                    plane, boundary = x + bx1, abs(bx1 - 1.0) < 1e-6
-                    bounds = (x + bx1, wy0, z + bz0, x + bx1, wy1, z + bz1)
-                elif face_key == '-x':
-                    plane, boundary = x + bx0, abs(bx0) < 1e-6
-                    bounds = (x + bx0, wy0, z + bz0, x + bx0, wy1, z + bz1)
-                elif face_key == '+z':
-                    plane, boundary = z + bz1, abs(bz1 - 1.0) < 1e-6
-                    bounds = (x + bx0, wy0, z + bz1, x + bx1, wy1, z + bz1)
-                else:
-                    plane, boundary = z + bz0, abs(bz0) < 1e-6
-                    bounds = (x + bx0, wy0, z + bz0, x + bx1, wy1, z + bz0)
-                if boundary:
-                    neighbor_boxes = self.cell_boxes(x + dx, y, z + dz)
-                    if self._boxes_cover_face(neighbor_boxes, (dx, 0, dz),
-                                              plane, bounds):
-                        continue
-                emit_quad(face_key, bounds)
+            if iy == 0:
+                if (ix, 1, iz) not in mask:
+                    emit_quad('top', sub)
+            elif not self._boxes_cover_face(
+                    above_boxes, (0, 1, 0), y + 1.0,
+                    (bx0, y + 1.0, bz0, bx1, y + 1.0, bz1)):
+                emit_quad('top', sub)
+
+            if iy == 1:
+                if (ix, 0, iz) not in mask:
+                    emit_quad('bottom', sub)
+            elif y > config.MIN_BLOCK_Y and not self._boxes_cover_face(
+                    below_boxes, (0, -1, 0), y,
+                    (bx0, y, bz0, bx1, y, bz1)):
+                emit_quad('bottom', sub)
+
+            # +x
+            if ix == 0:
+                if (1, iy, iz) not in mask:
+                    emit_quad('+x', sub)
+            elif not self._boxes_cover_face(
+                    side_boxes['+x'], (1, 0, 0), x + 1.0,
+                    (x + 1.0, by0, bz0, x + 1.0, by1, bz1)):
+                emit_quad('+x', sub)
+            # -x
+            if ix == 1:
+                if (0, iy, iz) not in mask:
+                    emit_quad('-x', sub)
+            elif not self._boxes_cover_face(
+                    side_boxes['-x'], (-1, 0, 0), x,
+                    (x, by0, bz0, x, by1, bz1)):
+                emit_quad('-x', sub)
+            # +z
+            if iz == 0:
+                if (ix, iy, 1) not in mask:
+                    emit_quad('+z', sub)
+            elif not self._boxes_cover_face(
+                    side_boxes['+z'], (0, 0, 1), z + 1.0,
+                    (bx0, by0, z + 1.0, bx1, by1, z + 1.0)):
+                emit_quad('+z', sub)
+            # -z
+            if iz == 1:
+                if (ix, iy, 0) not in mask:
+                    emit_quad('-z', sub)
+            elif not self._boxes_cover_face(
+                    side_boxes['-z'], (0, 0, -1), z,
+                    (bx0, by0, z, bx1, by1, z)):
+                emit_quad('-z', sub)
 
     def rebuild_chunk(self, cx, cz):
         """重建一个区块网格。

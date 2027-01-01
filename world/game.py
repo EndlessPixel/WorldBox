@@ -335,6 +335,7 @@ class Game:
                                  states=edit.get('states') or None)
         self.world.record_edit(x, y, z)
         self.world.rebuild_around(x, z)
+        self.world.refresh_stair_shapes(x, y, z)
 
     def _apply_snapshot_blocks(self, blocks_dict):
         """用服务端存档快照替换本地世界改动（进服与定期同步共用）。"""

@@ -22,9 +22,25 @@ FACE_SLOTS = ('top', 'bottom', 'side', '+x', '-x', '+z', '-z')
 # 楼梯 facing 表示上行方向：高阶在 facing 一侧（与 MC stairs 模型一致），
 # north = -z、south = +z、west = -x、east = +x。
 STAIR_FACINGS = ('north', 'east', 'south', 'west')
+STAIR_SHAPES = ('straight', 'inner_left', 'inner_right', 'outer_left', 'outer_right')
 STAIR_STATE_SCHEMA = {
     'facing': list(STAIR_FACINGS),
     'half': ['bottom', 'top'],
+    'shape': list(STAIR_SHAPES),
+}
+STAIR_DIRS = {'north': (0, -1), 'east': (1, 0), 'south': (0, 1), 'west': (-1, 0)}
+STAIR_OPPOSITE = {'north': 'south', 'south': 'north', 'east': 'west', 'west': 'east'}
+STAIR_CLOCKWISE = {'north': 'east', 'east': 'south', 'south': 'west', 'west': 'north'}
+STAIR_CCW = {value: key for key, value in STAIR_CLOCKWISE.items()}
+STAIR_AXIS = {'north': 'z', 'south': 'z', 'east': 'x', 'west': 'x'}
+# 与 MC blockstate 一致：基础模型朝 east，y 旋转换算为 0/90/180/270
+_STAIR_FACING_ROT = {'east': 0, 'south': 90, 'west': 180, 'north': 270}
+# MC 基础楼梯模型（facing=east）的高阶部分水平范围 (x0, z0, x1, z1)：
+# straight 占东半，inner 占东半 + 西南 1/4，outer 只占东南 1/4。
+_STAIR_BASE_HIGH = {
+    'straight': ((0.5, 0.0, 1.0, 1.0),),
+    'inner': ((0.5, 0.0, 1.0, 1.0), (0.0, 0.5, 0.5, 1.0)),
+    'outer': ((0.5, 0.5, 1.0, 1.0),),
 }
 
 
@@ -48,6 +64,18 @@ def shape_of(block_id):
     return 'full'
 
 
+def _rotate_stair_rect(rect, deg):
+    """把水平矩形 (x0, z0, x1, z1) 按 MC y 旋转（顺时针，+x 东、+z 南）旋转。"""
+    x0, z0, x1, z1 = rect
+    if deg == 90:            # (x, z) -> (1 - z, x)
+        return (1.0 - z1, x0, 1.0 - z0, x1)
+    if deg == 180:
+        return (1.0 - x1, 1.0 - z1, 1.0 - x0, 1.0 - z0)
+    if deg == 270:           # (x, z) -> (z, 1 - x)
+        return (z0, 1.0 - x1, z1, 1.0 - x0)
+    return rect
+
+
 def block_boxes(block_id, states=None, layer=0):
     """方块在 1×1×1 格内的实心盒 [(x0, y0, z0, x1, y1, z1), ...]（局部坐标 0..1）。
 
@@ -62,19 +90,29 @@ def block_boxes(block_id, states=None, layer=0):
         full = states_for(block_id, states)
         facing = full.get('facing', 'north')
         half = full.get('half', 'bottom')
-        # 高阶（bottom）或下垂边（top）所在的半格区间
-        span = {'east': (0.5, 1.0), 'west': (0.0, 0.5),
-                'south': (0.5, 1.0), 'north': (0.0, 0.5)}.get(facing, (0.0, 0.5))
-        if facing in ('east', 'west'):
-            rx0, rx1, rz0, rz1 = span[0], span[1], 0.0, 1.0
-        else:
-            rx0, rx1, rz0, rz1 = 0.0, 1.0, span[0], span[1]
+        stair_shape = full.get('shape', 'straight')
+        kind = stair_shape.split('_')[0]
+        is_left = stair_shape.endswith('_left')
+        base = _STAIR_FACING_ROT.get(facing, 270)
         if half == 'top':
-            # 上半整片贴顶 + 高阶侧的下垂边（bottom 上下翻转）
-            return [(0.0, 0.5, 0.0, 1.0, 1.0, 1.0),
-                    (rx0, 0.0, rz0, rx1, 0.5, rz1)]
-        return [(0.0, 0.0, 0.0, 1.0, 0.5, 1.0),
-                (rx0, 0.5, rz0, rx1, 1.0, rz1)]
+            # 倒置 = 基础模型绕 X 轴翻 180°（y、z 同时镜像）后再按 y 旋转
+            offset = 0 if (kind == 'straight' or is_left) else 90
+            y_rot = (base + offset) % 360
+            slab_y = (0.5, 1.0)
+            high_y = (0.0, 0.5)
+            rects = [(x0, 1.0 - z1, x1, 1.0 - z0) for (x0, z0, x1, z1)
+                     in _STAIR_BASE_HIGH[kind]]
+        else:
+            offset = 270 if is_left else 0
+            y_rot = (base + offset) % 360
+            slab_y = (0.0, 0.5)
+            high_y = (0.5, 1.0)
+            rects = list(_STAIR_BASE_HIGH[kind])
+        boxes = [(0.0, slab_y[0], 0.0, 1.0, slab_y[1], 1.0)]
+        for rect in rects:
+            rx0, rz0, rx1, rz1 = _rotate_stair_rect(rect, y_rot)
+            boxes.append((rx0, high_y[0], rz0, rx1, high_y[1], rz1))
+        return boxes
     return [(0.0, 0.0, 0.0, 1.0, 1.0, 1.0)]
 
 
@@ -162,6 +200,9 @@ def _make_entry(item):
     shape = (declared if declared in ('full', 'slab', 'stairs')
              else 'stairs' if block_id.endswith('_stairs.block')
              else 'slab' if block_id.endswith('_slab.block') else 'full')
+    if shape == 'stairs' and 'shape' not in states:
+        # 旧 blocks.json 未声明 shape 状态时自动补齐，保证转角可存取
+        states['shape'] = tuple(STAIR_SHAPES)
     return {
         'name': item['name'],
         'color': item['color'],

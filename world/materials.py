@@ -251,7 +251,7 @@ class BlockMaterials:
             r_lo, r_hi = b_box[0], b_box[3]
         else:
             r_lo, r_hi = b_box[2], b_box[5]
-        l_lo, l_hi = (0.0, r_lo) if r_lo > 0.5 else (r_hi, 1.0)
+        l_lo, l_hi = (0.0, 0.5) if r_lo > 0.0 else (0.5, 1.0)
         axis_x = facing in ('east', 'west')
 
         def h_corners(face_key, lo, hi, py):
@@ -305,21 +305,28 @@ class BlockMaterials:
         return out
 
     def _make_stairs_icon_mesh(self, block_id):
-        """把 L 形楼梯的正交斜投影画成 2D 图标（与现有顶/左/右三面图标风格一致）。"""
+        """把 L 形楼梯按与普通方块图标一致的等轴视角画成 2D 图标。
+
+        与 _make_item_mesh 的方块图标共用同一视角（相机在 +x,+y,+z 一侧看向原点）：
+        屏幕 x = (x - z) * 0.5，屏幕 y = -(x + z) * 0.25 + y * 0.5。
+        朝向固定为 east：+z 面正好露出完整 L 形侧轮廓，顶面露出两级踏板。
+        """
         uv_set = self.uvs[block_id]
-        quads = self._stair_local_quads('south')
-        projected = []
+        quads = self._stair_local_quads('east')
+        visible = []
         for face_key, corners, shade in quads:
+            if face_key in ('bottom', '-x', '-z'):
+                continue          # 背离相机的背面不画，避免底面/背面透出来
             pts3 = [(x - 0.5, y - 0.5, z - 0.5) for x, y, z in corners]
-            pts2 = [((x - z) * 0.5, (x + z) * 0.25 + y * 0.5) for x, y, z in pts3]
-            # 视方向朝 (1,-1,1)：该点积越大越远，远的先画（画家算法）
-            depth = sum(x - y + z for x, y, z in pts3) / 4.0
+            pts2 = [((x - z) * 0.5, -(x + z) * 0.25 + y * 0.5)
+                    for x, y, z in pts3]
+            depth = sum(x + y + z for x, y, z in pts3) / 4.0   # 越大越靠近相机
             uvs = self._stair_uvs(face_key, corners, uv_set)
-            projected.append((depth, pts2, uvs, shade))
-        projected.sort(key=lambda item: item[0], reverse=True)
+            visible.append((depth, pts2, uvs, shade))
+        visible.sort(key=lambda item: item[0])   # 远的先画（画家算法）
 
         vertices, triangles, uvs, colors = [], [], [], []
-        for _depth, pts2, quad_uv, shade in projected:
+        for _depth, pts2, quad_uv, shade in visible:
             start = len(vertices)
             for (px, py), (uu, vv) in zip(pts2, quad_uv):
                 vertices.append((px, py, 0))
