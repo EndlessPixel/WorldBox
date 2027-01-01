@@ -69,6 +69,14 @@ def main():
                      ('assets/fonts', 'assets/fonts')):
         if (ROOT / src).exists():
             cmd += ['--add-data', f'{src}{SEP}{dst}']
+    # 构建机上已下载的资源包贴图一并打进安装包，用户开箱即用无需再下载
+    assets_root = ROOT / 'assets'
+    if assets_root.is_dir():
+        for pack_dir in sorted(assets_root.iterdir()):
+            blocks_dir = pack_dir / 'blocks'
+            if pack_dir.is_dir() and blocks_dir.is_dir():
+                rel = f'assets/{pack_dir.name}/blocks'
+                cmd += ['--add-data', f'{rel}{SEP}{rel}']
     cmd.append('app.py')
 
     print('>', ' '.join(cmd))

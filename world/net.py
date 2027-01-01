@@ -14,6 +14,7 @@ import time as py_time
 
 import websockets.asyncio.client as ws_client
 import websockets.asyncio.server as ws_server
+from websockets.exceptions import ConnectionClosed
 
 PROTOCOL_VERSION = 1
 DEFAULT_PORT = 19630
@@ -139,6 +140,7 @@ class WsServer:
         self._error = ''
         self._thread = None
         self._stopping = threading.Event()
+        self._stop_lock = threading.Lock()
 
     def start(self):
         self._thread = threading.Thread(target=self._run, name='WorldBox-WsServer',
@@ -226,19 +228,54 @@ class WsServer:
             return True
         return False
 
-    def stop(self):
-        if self._stopped():
-            return
-        self._stopping.set()
+    async def _shutdown(self, reason):
+        # 先发出显式关服消息并等它写进 socket，再发 close 帧，避免只关 TCP 时消息丢失
+        notice = encode(make_message('server_closing', {'reason': reason}))
         with self._clients_lock:
             targets = list(self.clients.values())
-        for conn in targets:
-            self._schedule(conn.close(code=1000))
+        if notice:
+            await asyncio.gather(*(self._safe_send(conn, notice) for conn in targets),
+                                 return_exceptions=True)
+        await asyncio.gather(*(self._safe_close(conn, reason) for conn in targets),
+                             return_exceptions=True)
         if self._server is not None:
             self._server.close()
-            self._schedule(self._server.wait_closed())
-        if self._thread is not None:
-            self._thread.join(timeout=3.0)
+
+    @staticmethod
+    async def _safe_send(conn, data):
+        try:
+            await conn.send(data)
+        except Exception:
+            pass
+
+    @staticmethod
+    async def _safe_close(conn, reason):
+        try:
+            await conn.close(code=1001, reason=reason or 'host_quit')
+        except Exception:
+            pass
+
+    def stop(self, reason='host_quit'):
+        with self._stop_lock:
+            if self._stopping.is_set():
+                already = True
+            else:
+                already = False
+                self._stopping.set()
+        if not already:
+            loop = self._loop
+            if loop is not None and not loop.is_closed():
+                try:
+                    future = asyncio.run_coroutine_threadsafe(
+                        self._shutdown(reason), loop)
+                    future.result(timeout=2.0)
+                except Exception:
+                    if self._server is not None:
+                        self._server.close()
+            if self._thread is not None and self._thread.is_alive():
+                self._thread.join(timeout=3.0)
+        elif self._thread is not None and self._thread.is_alive():
+            self._thread.join(timeout=1.0)
 
     def _stopped(self):
         return self._stopping.is_set() and (self._thread is None or not self._thread.is_alive())
@@ -259,6 +296,9 @@ class WsClient:
         self._ready = threading.Event()
         self._error = ''
         self._closed = threading.Event()
+        self._manual_stop = False
+        self._close_code = None
+        self._close_reason = ''
 
     def connect(self):
         self._thread = threading.Thread(target=self._run, name='WorldBox-WsClient',
@@ -287,8 +327,13 @@ class WsClient:
             self._error = str(exc)
             self._ready.set()
         finally:
-            self.inbound.put((None, {'t': DISCONNECT, 'p': {'reason': self._error},
-                                     'seq': 0, 'v': PROTOCOL_VERSION}))
+            self.inbound.put((None, {
+                't': DISCONNECT,
+                'p': {'reason': self._close_reason or self._error,
+                      'code': self._close_code,
+                      'manual': self._manual_stop},
+                'seq': 0, 'v': PROTOCOL_VERSION,
+            }))
             try:
                 pending = asyncio.all_tasks(loop)
                 for task in pending:
@@ -305,8 +350,15 @@ class WsClient:
                 msg = decode(raw)
                 if msg is not None:
                     self.inbound.put((None, msg))
-        except Exception:
-            pass
+        except ConnectionClosed as exc:
+            self._close_code = exc.code
+            self._close_reason = exc.reason or ''
+        except Exception as exc:
+            self._close_reason = str(exc)
+        else:
+            # 对端正常 close 帧结束 async for 时不抛异常，也要保留 close code/reason
+            self._close_code = getattr(self._conn, 'close_code', None)
+            self._close_reason = getattr(self._conn, 'close_reason', '') or ''
 
     def send(self, msg):
         with self._conn_lock:
@@ -320,6 +372,7 @@ class WsClient:
             return False
 
     def stop(self):
+        self._manual_stop = True
         if self._closed.is_set():
             return
         loop, conn = self._loop, self._conn

@@ -83,8 +83,8 @@ class Multiplayer:
         self._snapshot_timer = 0.0
 
     # ---------- 生命周期 ----------
-    def close(self):
-        self.stop_host()
+    def close(self, reason='host_quit'):
+        self.stop_host(reason=reason)
         self.stop_client()
         self.scanner.stop()
 
@@ -115,15 +115,16 @@ class Multiplayer:
         self._snapshot_timer = 0.0
         return True, ''
 
-    def stop_host(self):
+    def stop_host(self, reason='host_quit'):
         had = self.mode == 'host'
         if self.beacon is not None:
             self.beacon.stop()
             self.beacon = None
         if self.server is not None:
-            self.server.stop()
+            # server.stop 会先广播 server_closing 再以 1001 关闭全部连接，客户端立即收到
+            self.server.stop(reason=reason)
             self.server = None
-        if had:
+        if had or self.mode == 'host':
             with self._clients_lock:
                 cids = list(self.clients)
                 self.clients.clear()
@@ -156,6 +157,7 @@ class Multiplayer:
         if self.client is not None:
             self.client.stop()
             self.client = None
+        self.client_id = None
         if self.mode in ('connecting', 'client'):
             self.mode = 'single'
 
@@ -260,9 +262,19 @@ class Multiplayer:
                 _from, msg = client.inbound.get_nowait()
             except queue.Empty:
                 break
+            if client is not self.client:
+                return          # 旧连接的残留消息，丢弃
             if msg['t'] == net.DISCONNECT:
+                payload = msg['p'] if isinstance(msg.get('p'), dict) else {}
+                manual = bool(payload.get('manual'))
                 self.stop_client()
-                self.game._on_disconnected(msg['p'].get('reason', ''))
+                if not manual:
+                    # 房主关服或异常掉线：立即终止客户端当前游戏会话
+                    self.game._on_disconnected(str(payload.get('reason') or ''))
+                return
+            if msg['t'] == 'server_closing':
+                self.stop_client()
+                self.game._on_disconnected('host_quit')
                 return
             self._client_handle(msg)
 

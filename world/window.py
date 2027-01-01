@@ -13,9 +13,12 @@
 导致玩家刚调整好的窗口大小被改回去。
 """
 
+import ctypes
+import os
 import sys
+import time
 
-from ursina import Vec2, application, window
+from ursina import Vec2, application, mouse, window
 
 
 def parse_window_options(argv=None):
@@ -76,6 +79,149 @@ def _request_properties(origin=None, size=None):
         return False
 
 
+_patched = False
+
+
+def patch_ursina_window_properties():
+    """修正 Ursina 在改鼠标锁/光标显隐时把整个共享 window 属性重发一遍的问题。
+
+    Ursina 原生实现是 window.set_mouse_mode(...) + base.win.requestProperties(window)，
+    而共享的 window 对象里留着启动时 center_on_screen 写入的旧 origin 与旧 size，
+    导致玩家拖动窗口后一锁/解锁鼠标（进游戏、开菜单、切窗口焦点）就被拉回旧位置。
+    这里全部改为只携带单一目标字段的全新 WindowProperties。
+    """
+    global _patched
+    if _patched:
+        return
+    from panda3d.core import WindowProperties
+
+    def _apply(props):
+        base = application.base
+        if application.window_type == 'none' or base is None or not base.win:
+            return
+        base.win.requestProperties(props)
+
+    def locked_getter(self):
+        return getattr(self, '_locked', False)
+
+    def locked_setter(self, value):
+        value = bool(value)
+        self._locked = value
+        props = WindowProperties()
+        props.set_mouse_mode(window.M_confined if value else window.M_absolute)
+        props.set_cursor_hidden(value)
+        _apply(props)
+        self._locked_mouse_last_frame = True
+
+    def visible_getter(self):
+        return getattr(self, '_visible', True)
+
+    def visible_setter(self, value):
+        self._visible = bool(value)
+        props = WindowProperties()
+        props.set_cursor_hidden(not bool(value))
+        _apply(props)
+
+    mouse_cls = type(mouse)
+    mouse_cls.locked = property(locked_getter, locked_setter)
+    mouse_cls.visible = property(visible_getter, visible_setter)
+
+    win_cls = type(window)
+    pos_desc = win_cls.position
+    win_cls.position = property(
+        pos_desc.fget,
+        lambda self, value: _request_properties(origin=value))
+    size_desc = win_cls.size
+    win_cls.size = property(
+        size_desc.fget,
+        lambda self, value: value and _request_properties(size=value))
+    _patched = True
+
+
+_x11_state = {'lib': None, 'dpy': None, 'tried': False, 'xid': None,
+              'cache_t': 0.0, 'cache_val': True}
+
+
+def _x11_conn():
+    if _x11_state['tried']:
+        return _x11_state['lib'], _x11_state['dpy']
+    _x11_state['tried'] = True
+    if not sys.platform.startswith('linux') or not os.environ.get('DISPLAY'):
+        return None, None
+    try:
+        lib = ctypes.cdll.LoadLibrary('libX11.so.6')
+        lib.XOpenDisplay.argtypes = [ctypes.c_char_p]
+        lib.XOpenDisplay.restype = ctypes.c_void_p
+        lib.XGetInputFocus.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_ulong),
+                                      ctypes.POINTER(ctypes.c_int)]
+        lib.XQueryTree.argtypes = [
+            ctypes.c_void_p, ctypes.c_ulong,
+            ctypes.POINTER(ctypes.c_ulong), ctypes.POINTER(ctypes.c_ulong),
+            ctypes.POINTER(ctypes.POINTER(ctypes.c_ulong)),
+            ctypes.POINTER(ctypes.c_uint)]
+        lib.XFree.argtypes = [ctypes.c_void_p]
+        dpy = lib.XOpenDisplay(None)
+        if not dpy:
+            return None, None
+        _x11_state['lib'] = lib
+        _x11_state['dpy'] = dpy
+    except Exception:
+        return None, None
+    return lib, dpy
+
+
+def _own_xid():
+    if _x11_state['xid']:
+        return _x11_state['xid']
+    base = application.base
+    if base is None or not base.win:
+        return 0
+    try:
+        _x11_state['xid'] = int(base.win.get_window_handle().get_int_handle())
+    except Exception:
+        _x11_state['xid'] = 0
+    return _x11_state['xid']
+
+
+def is_window_focused(panda_window=None):
+    """当前窗口是否拥有真实键盘焦点（X11 下按焦点窗口树判断，不看 is_active）。
+
+    Panda3D 的 is_active() 对所有已映射窗口恒为 True，同机开两个游戏时两边都会
+    误判自己有焦点，同时锁鼠标并响应全局物理按键。
+    """
+    lib, dpy = _x11_conn()
+    if lib is None or dpy is None or application.window_type == 'none':
+        base = application.base
+        if base is not None and base.win is not None and hasattr(base.win, 'is_active'):
+            return bool(base.win.is_active())
+        return True
+    xid = _own_xid()
+    focus = ctypes.c_ulong()
+    revert = ctypes.c_int()
+    lib.XGetInputFocus(dpy, ctypes.byref(focus), ctypes.byref(revert))
+    cur = int(focus.value or 0)
+    result = False
+    if xid and cur > 1:     # 0 = None, 1 = PointerRoot
+        for _ in range(32):
+            if cur == xid:
+                result = True
+                break
+            root = ctypes.c_ulong()
+            parent = ctypes.c_ulong()
+            children = ctypes.POINTER(ctypes.c_ulong)()
+            count = ctypes.c_uint()
+            ok = lib.XQueryTree(dpy, ctypes.c_ulong(cur), ctypes.byref(root),
+                                ctypes.byref(parent), ctypes.byref(children),
+                                ctypes.byref(count))
+            if children:
+                lib.XFree(ctypes.cast(children, ctypes.c_void_p))
+            if not ok or int(parent.value) <= 1 or int(parent.value) == cur:
+                break
+            cur = int(parent.value)
+    _x11_state['cache_val'] = result
+    return result
+
+
 class WindowPlacement:
     """显式指定的窗口位置（以及可选的锁定）。默认什么都不做。"""
 
@@ -129,7 +275,8 @@ class WindowPlacement:
 
 
 def setup_window(argv=None):
-    """在 Ursina() 之后调用：仅应用显式传入的窗口参数，返回 WindowPlacement。"""
+    """在 Ursina() 之后调用：修补属性重发副作用，仅应用显式传入的窗口参数。"""
+    patch_ursina_window_properties()
     opts = parse_window_options(argv)
 
     if opts['size']:

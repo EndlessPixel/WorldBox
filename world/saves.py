@@ -41,6 +41,17 @@ def save_file(name):
     return save_dir(name) / SAVE_FILE_NAME
 
 
+def multiplayer_save_name(host, port):
+    """联机缓存的唯一目录名：只由服务器地址+端口决定，不含会变化的房主昵称。
+
+    预留端口长度，避免 24 字符截断把端口号截掉导致不同端口共用或生成多个目录。
+    """
+    clean_host = re.sub(r'[^0-9A-Za-z.:-]', '_', str(host or 'server'))[:28] or 'server'
+    suffix = f'_{int(port)}'
+    budget = max(1, NAME_MAX_LEN - len('联机_') - len(suffix))
+    return sanitize_name(f'联机_{clean_host[:budget]}{suffix}')
+
+
 def chunks_dir(path):
     return Path(path).parent / CHUNKS_DIR_NAME
 
@@ -108,6 +119,8 @@ def list_saves():
             with path.open(encoding='utf-8') as f:
                 data = json.load(f)
             if isinstance(data, dict):
+                if data.get('mp_cache'):
+                    continue            # 联机同步缓存不当作独立单人存档重复展示
                 if isinstance(data.get('blocks'), dict):
                     info['blocks'] = len(data['blocks'])
                 else:

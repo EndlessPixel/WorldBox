@@ -5,6 +5,8 @@
 """
 
 import atexit
+import hashlib
+import json
 import math
 import time as py_time
 from pathlib import Path
@@ -21,10 +23,12 @@ from .player_model import (SWING_DURATION, FirstPersonArms,
                            PlayerModelManager, PlayerPose)
 from .ui import GameUI
 from .voxel import VoxelWorld
+from .window import is_window_focused, patch_ursina_window_properties
 
 
 class Game:
     def __init__(self):
+        patch_ursina_window_properties()
         # 迁移旧存档（根目录 world_save.json → saves/ 下第一个存档）
         saves.migrate_legacy()
 
@@ -46,13 +50,19 @@ class Game:
         self.swing_elapsed = 0.0
         self.save_path = None
         self.save_data = None
+        self.save_is_mp_cache = False
+        self._mp_server_key = ''
+        self._last_save_sig = None
+        self._saving = False
+        self._quit_started = False
+        self.loading_state = None
         self.state = 'menu' if profile else 'create_player'
 
         self.ui = GameUI(save_data=None, materials=None,
                          on_save=self.save, on_quit=self.quit)
         self.ui.notice_callback = self._show_notice
         self.ui.player_name = self.player_name or 'Player'
-        self.ui.on_play_save = self.start_save
+        self.ui.on_play_save = self.begin_load_save
         self.ui.on_player_created = self._player_created
         self.ui.on_quit_to_title = self.quit_to_title
         self.ui.on_rename_player = self._rename_player
@@ -88,14 +98,13 @@ class Game:
         self.ui.on_disconnect = self.disconnect_server
         self.ui.on_chat_submit = self.submit_chat
         self.ui.set_lan_values(self.multiplayer.lan_config)
-        atexit.register(self.multiplayer.close)
 
         if self.state == 'create_player':
             self.ui.show_player_creation()
         else:
             self.ui.show_title()
         mouse.locked = False
-        atexit.register(self.save)   # 覆盖窗口关闭 / alt+F4 等退出路径
+        atexit.register(self._shutdown_at_exit)  # 覆盖窗口关闭 / alt+F4 等退出路径
 
     # ---------- 启动流程 ----------
     def _player_created(self):
@@ -104,13 +113,67 @@ class Game:
         self.ui.show_title()
 
     def start_save(self, path):
-        """加载存档并进入世界。"""
+        """同步加载存档并进入世界（联机快照与直接调用方使用）。"""
         path = Path(path)
         save_data = saves.load_save(path) or {}
+        world = VoxelWorld(save_data)
+        self._finish_start_save(path, save_data, world)
+
+    def begin_load_save(self, path, title=None):
+        """打开加载页分帧加载存档，完成后自动进入游戏世界。
+
+        每帧只执行世界生成器的一个批次，主线程可以及时重绘进度条；
+        返回 True 表示加载已开始（重复调用在加载中忽略）。
+        """
+        if self.loading_state is not None:
+            return False
+        if self.world is not None:
+            self.quit_to_title()
+        path = Path(path)
+        save_data = saves.load_save(path) or {}
+        world = VoxelWorld(save_data, defer_build=True)
+        self.ui.show_loading(title or i18n.t('loading.title'))
+        self.state = 'loading'
+        mouse.locked = False
+        self.loading_state = {
+            'path': path, 'save_data': save_data, 'world': world,
+            'gen': world.iter_load(save_data),
+        }
+        return True
+
+    def _update_loading(self):
+        """推进一帧加载任务并实时刷新进度条；完成后自动跳转目标页面。"""
+        task = self.loading_state
+        if task is None:
+            return
+        try:
+            stage_key, progress = next(task['gen'])
+        except StopIteration:
+            self.loading_state = None
+            self.ui.set_loading_progress(1.0, i18n.t('loading.stage.finalize'))
+            self._finish_start_save(task['path'], task['save_data'], task['world'])
+            return
+        except Exception:
+            import traceback
+            traceback.print_exc()
+            partial_world = task['world']
+            self.loading_state = None
+            if partial_world is not None:
+                partial_world.destroy()
+            self.state = 'title'
+            self.ui.show_title()
+            mouse.locked = False
+            return
+        self.ui.set_loading_progress(progress, i18n.t(stage_key))
+
+    def _finish_start_save(self, path, save_data, world):
+        """世界对象就绪后的公共装配（玩家、模型、UI、HUD），进入游戏画面。"""
         self.save_path = path
         self.save_data = save_data
-
-        self.world = VoxelWorld(save_data)
+        self.save_is_mp_cache = False
+        self._mp_server_key = ''
+        self._last_save_sig = None
+        self.world = world
         self.player = Player(self.world, save_data)
         self.player_models = PlayerModelManager(
             local_id='local', skin=config.SETTINGS.get('skin'))
@@ -145,6 +208,11 @@ class Game:
 
     def quit_to_title(self):
         """保存并卸载世界，返回主页面。"""
+        if self.loading_state is not None:
+            partial = self.loading_state.get('world')
+            self.loading_state = None
+            if partial is not None:
+                partial.destroy()
         self.save()
         self.multiplayer.close()
         self.multiplayer.scanner.start()
@@ -168,6 +236,9 @@ class Game:
         self.third_person = False
         self.save_path = None
         self.save_data = None
+        self.save_is_mp_cache = False
+        self._mp_server_key = ''
+        self._last_save_sig = None
         self.state = 'title'
         self.ui.show_title()
         mouse.locked = False
@@ -280,7 +351,7 @@ class Game:
         self.world.build_all()
 
     def _on_welcome(self, payload):
-        """收到服务端欢迎包：建立本地同步存档并进入世界。"""
+        """收到服务端欢迎包：复用该服务器唯一的同步缓存目录并进入世界。"""
         cid = payload.get('client_id', '')
         world = payload.get('world') or {}
         host_name = 'WorldBox'
@@ -288,12 +359,33 @@ class Game:
             if player.get('id') == 'host':
                 host_name = player.get('name') or host_name
                 break
-        save_name = saves.sanitize_name(
-            f"联机 {host_name} {self.multiplayer.client.host}_{self.multiplayer.client.port}")
+        client = self.multiplayer.client
+        remote_host = client.host if client is not None else 'unknown'
+        remote_port = client.port if client is not None else net.DEFAULT_PORT
+        self._mp_server_key = f'{remote_host}:{remote_port}'
+        save_name = saves.multiplayer_save_name(remote_host, remote_port)
         path = saves.save_file(save_name)
-        if not path.exists():
-            saves.create_save(save_name)
+        if self.world is not None:
+            # 已有本地单人世界时只卸载世界对象，不能走 quit_to_title 把刚建立的新连接关掉
+            self.save()
+            self.world.destroy()
+            if self.player_models is not None:
+                self.player_models.clear()
+            if self.first_person_arms is not None:
+                self.first_person_arms.destroy()
+            if self.mapview is not None:
+                self.mapview.destroy()
+            self.world = None
+            self.player = None
+            self.player_models = None
+            self.first_person_arms = None
+            self.mapview = None
+            self.save_path = None
+            self._last_save_sig = None
+        path.parent.mkdir(parents=True, exist_ok=True)
         self.start_save(path)
+        self.save_is_mp_cache = True
+        self._mp_server_key = f'{remote_host}:{remote_port}'
         spawn = payload.get('spawn')
         if isinstance(spawn, (list, tuple)) and len(spawn) >= 3:
             try:
@@ -310,7 +402,6 @@ class Game:
             self.ui.refresh_hotbar()
         self.day_time = float(world.get('day_time') or config.START_DAY_TIME) % 1.0
         self.last_solar = -2.0
-        self.save()
         for player in world.get('players', []):
             if player.get('id') not in (None, 'host', cid):
                 self._on_player_join(player.get('id'), player.get('name'),
@@ -322,7 +413,7 @@ class Game:
         self.ui.add_chat_message(i18n.t('net.joined', name=host_name))
 
     def _on_world_snapshot(self, payload):
-        """定期存档同步：以服务端权威快照覆盖本地世界并落盘。"""
+        """定期存档同步：只更新内存世界，不触发额外落盘（写盘由 save 去重控制）。"""
         if self.world is None:
             return
         self._apply_snapshot_blocks(payload.get('blocks') or {})
@@ -331,7 +422,6 @@ class Game:
                 self.day_time = float(payload['day_time']) % 1.0
             except (TypeError, ValueError):
                 pass
-        self.save()
 
     def _on_remote_pose(self, cid, pose_data):
         pose = _pose_from_dict(pose_data)
@@ -398,40 +488,81 @@ class Game:
                 setattr(self.player.pos, key, value)
 
     def _on_disconnected(self, reason=''):
-        if self.multiplayer.mode in ('single', 'host'):
+        """被动断开（房主退出/关服或网络中断）：立即终止联机会话并退回多人菜单。"""
+        if self.multiplayer.mode == 'host':
             return
-        was_client = self.multiplayer.mode == 'client'
         self.multiplayer.stop_client()
-        if was_client and self.world is not None:
+        if self.world is not None or self.loading_state is not None:
             self.quit_to_title()
-            self.notice = i18n.t('net.disconnected')
-            self.notice_timer = 3.0
+        else:
+            self.state = 'title'
+            self.ui.show_title()
+            mouse.locked = False
+        message = i18n.t('net.host_closed')
+        self.ui.show_servers()
+        self.ui.servers_status.text = message
+        self.notice = message
+        self.notice_timer = 5.0
 
     # ---------- 存档 ----------
     def save(self):
-        if self.world is None or self.save_path is None:
+        """原子写入当前存档；内容未变化时跳过重写，保证多人模式只写一份且不重复写。"""
+        if self.loading_state is not None or self._saving:
+            return False   # 加载未完成时不落盘，避免半加载状态覆盖存档
+        if self.world is None or self.save_path is None or self.player is None:
             return False
-        payload = {
-            'version': 2,
-            'x': round(self.player.pos.x, 4),
-            'z': round(self.player.pos.z, 4),
-            'yaw': round(self.player.yaw % 360, 4),
-            'pitch': round(self.player.pitch, 4),
-            'blocks': {f'{x},{y},{z}': block_id
-                       for (x, y, z), block_id in self.world.world_edits.items()},
-            'hotbar': self.ui.hotbar,
-            'selected_slot': self.ui.selected_slot,
-            'day_time': round(self.day_time, 5),
-        }
-        ok = saves.save_payload(self.save_path, payload,
-                                dirty_chunks=self.world.dirty_chunks)
-        if ok:
-            self.world.dirty_chunks.clear()
-            if self.multiplayer.mode == 'host':
-                self.multiplayer._send('world_snapshot', self.multiplayer.snapshot())
-        return ok
+        self._saving = True
+        try:
+            payload = {
+                'version': 2,
+                'x': round(self.player.pos.x, 4),
+                'z': round(self.player.pos.z, 4),
+                'yaw': round(self.player.yaw % 360, 4),
+                'pitch': round(self.player.pitch, 4),
+                'blocks': {f'{x},{y},{z}': block_id
+                           for (x, y, z), block_id in self.world.world_edits.items()},
+                'hotbar': self.ui.hotbar,
+                'inventory': self.ui.inv_model.to_dict(),
+                'selected_slot': self.ui.selected_slot,
+                'day_time': round(self.day_time, 5),
+            }
+            if self.save_is_mp_cache:
+                payload['mp_cache'] = True
+                payload['server_key'] = self._mp_server_key
+            raw = json.dumps(payload, sort_keys=True, ensure_ascii=False)
+            signature = hashlib.sha1(raw.encode('utf-8')).hexdigest()
+            if signature == self._last_save_sig:
+                self.world.dirty_chunks.clear()
+                return True
+            ok = saves.save_payload(self.save_path, payload,
+                                    dirty_chunks=self.world.dirty_chunks)
+            if ok:
+                self._last_save_sig = signature
+                self.world.dirty_chunks.clear()
+                if self.multiplayer.mode == 'host' and not self._quit_started:
+                    self.multiplayer._send('world_snapshot', self.multiplayer.snapshot())
+            return ok
+        finally:
+            self._saving = False
+
+    def _shutdown_at_exit(self):
+        """进程退出兜底：先通知并关闭联机连接，再保存一次存档（幂等）。"""
+        try:
+            self.multiplayer.close(reason='host_quit')
+        except Exception:
+            pass
+        try:
+            self.save()
+        except Exception:
+            pass
 
     def quit(self):
+        if self._quit_started:
+            application.quit()
+            return
+        self._quit_started = True
+        # 房主退出时主动发送 server_closing 并关闭全部客户端连接，不能依赖退出后的 atexit
+        self.multiplayer.close(reason='host_quit')
         self.save()
         application.quit()
 
@@ -594,10 +725,17 @@ class Game:
         return True
 
     def _apply_resource_pack(self, pack_id):
-        """切换资源包：确保纹理已下载，重建材质、区块网格与物品图标。"""
+        """切换资源包：立即用本地已有贴图重建材质，缺失纹理后台补齐。"""
         self._pack = pack_id
         if pack_id:
-            packs.ensure_pack(pack_id)
+            packs.start_background_download(pack_id, manual=False)
+        self._rebuild_materials()
+        if self.world is not None:
+            self.notice = i18n.t('notice.pack_switched')
+            self.notice_timer = 2.0
+
+    def _rebuild_materials(self):
+        """用当前本地贴图重建材质图集、世界网格与物品/手持模型。"""
         if self.world is None:      # 主页面：没有世界可重建
             return
         self.world.materials = BlockMaterials()
@@ -607,8 +745,21 @@ class Game:
             self.player_models.set_materials(self.world.materials)
         if self.first_person_arms is not None:
             self.first_person_arms.set_materials(self.world.materials)
-        self.notice = i18n.t('notice.pack_switched')
-        self.notice_timer = 2.0
+
+    def _poll_pack_downloads(self):
+        """主线程消费后台贴图下载结果：热刷新材质并同步资源包页状态。"""
+        for result in packs.poll_downloads():
+            pack_id = result['pack_id']
+            active = (config.SETTINGS.get('resource_pack') or '') == pack_id
+            if result['ok'] > 0 and active:
+                self._rebuild_materials()
+            if self.ui.packs_open or result['manual']:
+                self.ui.packs_status.text = i18n.t(
+                    'packs.downloaded' if result['fail'] == 0 else 'packs.failed')
+                self.ui.refresh_packs()
+            elif active and result['ok'] > 0 and self.state == 'playing':
+                self.notice = i18n.t('notice.pack_ready')
+                self.notice_timer = 3.0
 
     @staticmethod
     def _placement_target(hx, hy, hz, normal, hit_y, segment=None,
@@ -700,6 +851,10 @@ class Game:
 
     # ---------- 输入 ----------
     def input(self, key):
+        panda_window = application.base.win if application.base else None
+        focused = is_window_focused(panda_window)
+        if not focused:
+            return          # 后台窗口不响应滚轮、点击与文本事件
         if key == 'scroll up':
             self.pending_scroll += 1
         elif key == 'scroll down':
@@ -710,10 +865,6 @@ class Game:
                 self._pending_chars += ' '
             elif len(key) == 1 and key.isprintable():
                 self._pending_chars += key
-        panda_window = application.base.win if application.base else None
-        focused = (bool(panda_window.is_active())
-                   if panda_window is not None and hasattr(panda_window, 'is_active')
-                   else True)
         if (focused and key == 'left mouse down' and self.state == 'playing'
                 and not self.ui.menu_state['open']
                 and not self.ui.inventory_open
@@ -767,9 +918,7 @@ class Game:
 
         # --- 任何 UI 页面打开、窗口最小化或失焦时释放鼠标，避免双窗口抢指针 ---
         panda_window = application.base.win if application.base else None
-        focused = (bool(panda_window.is_active())
-                   if panda_window is not None and hasattr(panda_window, 'is_active')
-                   else True)
+        focused = is_window_focused(panda_window)
         if panda_window is not None:
             minimized = bool(panda_window.getProperties().getMinimized())
             map_open = self.mapview is not None and self.mapview.is_open
@@ -789,7 +938,16 @@ class Game:
                 self.mapview.retranslate()
             self.ui.retranslate()
 
-        # --- 资源包切换：下载纹理并热重载材质（仅游戏内） ---
+        # --- 资源包后台下载完成事件（非阻塞，所有非加载页面都处理） ---
+        self._poll_pack_downloads()
+
+        # --- 加载页：每帧推进一小批加载任务并实时重绘，完成后自动进入目标页面 ---
+        if self.loading_state is not None:
+            mouse.locked = False
+            self._update_loading()
+            return
+
+        # --- 资源包切换：本地立即生效 + 后台补缺失纹理并热重载 ---
         active_pack = config.SETTINGS.get('resource_pack') or ''
         if active_pack != self._pack:
             self._apply_resource_pack(active_pack)
@@ -827,8 +985,9 @@ class Game:
         self.prev_left, self.prev_middle, self.prev_right = left_down, middle_down, right_down
         if not focused:
             # 物理按键是全局轮询的，后台窗口不能响应另一窗口的按键和点击
-            keys, just_pressed = set(), set()
+            keys, just_pressed, raw_just = set(), set(), set()
             left_click = middle_click = right_click = False
+            self.pending_scroll = 0
 
         # --- 鼠标 UI 坐标：所有页面共用一次 ---
         point = self.keyboard.pointer_ui_position()
@@ -922,7 +1081,8 @@ class Game:
             self.notice_timer = 1.5
 
         # --- G：丢弃当前手持 / 快捷栏方块 ---
-        if 'g' in just_pressed and not self.ui.menu_state['open']:
+        if ('g' in just_pressed and not self.ui.menu_state['open']
+                and not self.ui.inventory_open):
             self._drop_item()
 
         # --- 定时自动存档 ---

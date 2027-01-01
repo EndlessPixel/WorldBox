@@ -7,6 +7,7 @@ from ursina import (Button, Entity, Mesh, Text, application, camera, color,
 
 from . import config, i18n, keybinds, packs, saves, servers
 from .blocks import BLOCK_IDS, BLOCK_NAMES, BLOCKS
+from .inventory import CATEGORIES, FILTER_ALL, SORT_MODES, CategorizedInventory, category_of
 from .storage import _save_number
 
 # Ursina 的 Button.on_click 必须是可调用对象（设为 None 会抛 TypeError）；
@@ -54,9 +55,11 @@ CHAT_LINE_STEP = .042    # 每条消息的行距
 CHAT_MAX_LINES = 8       # 最多保留几条
 CHAT_LIFE = 10.0         # 消息存活秒数（最后 1.5 秒淡出）
 CHAT_MAX_INPUT = 100     # 输入长度上限
-# 背包布局（MC 风格：9×3 主背包 + 下方一排 9 格快捷栏）
-INVENTORY_TOP_Y = .18       # 主背包第一行中心 y
-INVENTORY_HOTBAR_Y = -.18   # 背包内快捷栏中心 y
+# 背包布局：左侧分类栏 + 右侧 9×3 分类物品网格 + 下方快捷栏
+INVENTORY_TOP_Y = .245      # 主背包第一行中心 y
+INVENTORY_HOTBAR_Y = -.125  # 背包内快捷栏中心 y
+INV_MAIN_CX = .33           # 主网格/快捷栏中心 x
+INV_SIDEBAR_CX = -.52       # 左侧分类栏中心 x
 
 
 class TextInput:
@@ -196,7 +199,8 @@ class GameUI:
         self.materials = materials
         self.inventory_open = False
         self.held_item = None
-        self.held_from = None      # 手上物品来自哪个快捷栏格（关闭时放回）
+        self.held_from = None      # 手上物品来自哪个快捷栏格（兼容保留）
+        self.held_origin = None    # 手上物品的模型位置 loc，关闭背包时优先放回
         self.menu_state = {'open': False, 'index': 0}
         self._last_hover_point = None
         self.settings_open = False
@@ -214,11 +218,18 @@ class GameUI:
         self.lan_values = {'port': '19630', 'max_players': '8', 'motd': ''}
         self.on_rename_player = lambda name: None
 
-        # 快捷栏：玩家可改动；创造背包：全部方块的无限来源
-        self.hotbar = [BLOCK_IDS[i] if i < len(BLOCK_IDS) else None
-                       for i in range(config.HOTBAR_SLOTS)]
-        self.inventory = list(BLOCK_IDS)
+        # 分类背包模型：存储桶按物品类型分桶管理，hotbar 与模型共用同一列表
+        self.inv_model = CategorizedInventory()
+        self.hotbar = self.inv_model.hotbar
+        self.inventory = self.inv_model.stored_ids()
+        self.inv_filter_cat = FILTER_ALL
+        self.inv_sort = 'default'
+        self.inv_query_text = ''
+        self.inv_mode = 'storage'   # storage=库存管理 / library=从物品库添加
+        self.inv_status = ''
         self.inv_page = 0
+        self.inv_page_records = []
+        self.inv_filtered_count = 0
         self.selected_slot = 0
         self.load_hotbar(save_data)
 
@@ -228,6 +239,7 @@ class GameUI:
         self._build_hotbar()
         self._build_inventory()
         self._build_tooltip()
+        self._build_loading()
         self._build_menu()
         self._build_settings()
         self._build_packs()
@@ -451,68 +463,209 @@ class GameUI:
 
     def _build_inventory(self):
         self.inventory_root = Entity(parent=camera.ui, enabled=False)
-        Entity(parent=self.inventory_root, model='quad', color=color.black66,
-               scale=(3, 2), z=-10)
+        Entity(parent=self.inventory_root, model='quad',
+               color=color.rgba(0, 0, 0, .78), scale=(3, 2), z=-10)
         self.inventory_title = Text(parent=self.inventory_root,
                                     text=i18n.t('inventory.title'),
-                                    origin=(0, 0), y=.34, scale=1.4,
+                                    origin=(0, 0), y=.44, scale=1.3,
                                     z=UI_FRONT_Z)
-        self.inventory_hint = Text(parent=self.inventory_root,
-                                   text=i18n.t('inventory.hint'),
-                                   origin=(0, 0), y=-.36, scale=.55,
-                                   color=color.gray, z=UI_FRONT_Z)
 
+        # 左侧分类栏：按钮文本带该分类已用/容量，选中分类蓝色高亮
+        self.inv_sidebar_title = Text(
+            parent=self.inventory_root, text=i18n.t('inventory.categories'),
+            origin=(0, 0), x=INV_SIDEBAR_CX, y=.392, scale=.60,
+            color=SECTION_COLOR, z=UI_FRONT_Z)
+        self.inv_cat_buttons = []
+        tab_keys = (FILTER_ALL,) + CATEGORIES
+        for i, key in enumerate(tab_keys):
+            btn = self._make_button(
+                self.inventory_root, '', INV_SIDEBAR_CX, .33 - i * .072,
+                width=.50, height=.048)
+            self.inv_cat_buttons.append((key, btn))
+        self.inv_sidebar_hint = Text(
+            parent=self.inventory_root, text=i18n.t('inventory.sidebar_hint'),
+            origin=(0, 0), x=INV_SIDEBAR_CX, y=-.232, scale=.50,
+            color=HINT_COLOR, z=UI_FRONT_Z)
+        self.inv_total_text = Text(
+            parent=self.inventory_root, text='',
+            origin=(0, 0), x=INV_SIDEBAR_CX, y=-.282, scale=.52,
+            color=color.azure, z=UI_FRONT_Z)
+
+        # 顶部工具栏：搜索 / 排序 / 物品库添加模式 / 重置筛选
+        self.inv_search_button = self._make_button(
+            self.inventory_root, '', INV_MAIN_CX - .288, .345, width=.168, height=.042)
+        self.inv_sort_button = self._make_button(
+            self.inventory_root, '', INV_MAIN_CX - .096, .345, width=.168, height=.042)
+        self.inv_mode_button = self._make_button(
+            self.inventory_root, '', INV_MAIN_CX + .096, .345, width=.168, height=.042,
+            style='primary')
+        self.inv_reset_button = self._make_button(
+            self.inventory_root, '', INV_MAIN_CX + .288, .345, width=.168, height=.042)
+
+        # 主物品网格（9×3 分页，内容随分类筛选/排序/搜索变化）
         step = config.SLOT_SIZE + config.SLOT_GAP
         self.inventory_ui = []
         for row in range(config.INVENTORY_ROWS):
             for col in range(config.INVENTORY_COLS):
-                x = (col - (config.INVENTORY_COLS - 1) / 2) * step
+                x = INV_MAIN_CX + (col - (config.INVENTORY_COLS - 1) / 2) * step
                 y = INVENTORY_TOP_Y - row * step
                 bg = Entity(parent=self.inventory_root, model='quad',
                             color=color.black90,
                             scale=(config.SLOT_SIZE, config.SLOT_SIZE),
-                            x=x, y=y, z=-1)
+                            x=x, y=y, z=UI_FRONT_Z)
                 self.inventory_ui.append((bg, self._make_slot_icon(bg)))
 
-        # MC 风格：主背包下方再放一排 9 格快捷栏，直接映射 hotbar 数据
+        self.inv_summary_text = Text(parent=self.inventory_root, text='',
+                                     origin=(0, 0), x=INV_MAIN_CX, y=-.012,
+                                     scale=.58, color=SECTION_COLOR, z=UI_FRONT_Z)
+        self.inv_hotbar_label = Text(
+            parent=self.inventory_root, text='',
+            origin=(0, 0), x=INV_MAIN_CX, y=-.06, scale=.52,
+            color=HINT_COLOR, z=UI_FRONT_Z)
+
+        # 面板内快捷栏（9 格，与游戏 hotbar 共用同一份数据）
         self.inventory_hotbar_ui = []
         for i in range(config.HOTBAR_SLOTS):
-            x = (i - (config.HOTBAR_SLOTS - 1) / 2) * step
+            x = INV_MAIN_CX + (i - (config.HOTBAR_SLOTS - 1) / 2) * step
             bg = Entity(parent=self.inventory_root, model='quad',
                         color=color.black66,
                         scale=(config.SLOT_SIZE, config.SLOT_SIZE),
-                        x=x, y=INVENTORY_HOTBAR_Y, z=-1)
+                        x=x, y=INVENTORY_HOTBAR_Y, z=UI_FRONT_Z)
             self.inventory_hotbar_ui.append((bg, self._make_slot_icon(bg)))
 
+        self.inv_status_text = Text(parent=self.inventory_root, text='',
+                                    origin=(0, 0), x=INV_MAIN_CX, y=-.205,
+                                    scale=.52, color=color.azure, z=UI_FRONT_Z)
+        self.inventory_hint = Text(parent=self.inventory_root,
+                                   text=i18n.t('inventory.hint'),
+                                   origin=(0, 0), x=INV_MAIN_CX, y=-.25,
+                                   scale=.46, color=HINT_COLOR, z=UI_FRONT_Z)
         self.inv_page_text = Text(parent=self.inventory_root, text='',
-                                  origin=(0, 0), y=-.29, scale=.6,
-                                  color=color.gray, z=UI_FRONT_Z)
-        # 翻页按钮不挂 Ursina 的 on_click：Ursina 在鼠标松开时也会对悬停的按钮
-        # 触发一次 on_click，会和下面的物理轮询命中重复调用，导致 2 页时点一下
-        # 净变化为 0（看起来"翻不动"）甚至来回闪。这里直接调用翻页方法，
-        # 并保证每次点击只翻一页（见 inventory_click）。
+                                  origin=(0, 0), x=INV_MAIN_CX, y=-.315,
+                                  scale=.5, color=color.white, z=UI_FRONT_Z)
+        # 翻页按钮不挂 Ursina on_click：由 inventory_click 直接调用翻页方法，
+        # 每次点击只翻一页（避免与鼠标按下重复触发相互抵消）。
         self.inv_prev_button = Button(
             parent=self.inventory_root, text=i18n.t('inventory.prev'),
-            scale=(.22, .055), color=BUTTON_COLOR, x=-.42, y=-.43)
+            scale=(.24, .048), color=BUTTON_COLOR, x=INV_MAIN_CX - .30,
+            y=-.315, z=UI_FRONT_Z)
         self.inv_next_button = Button(
             parent=self.inventory_root, text=i18n.t('inventory.next'),
-            scale=(.22, .055), color=BUTTON_COLOR, x=.42, y=-.43)
+            scale=(.24, .048), color=BUTTON_COLOR, x=INV_MAIN_CX + .30,
+            y=-.315, z=UI_FRONT_Z)
+        self._style_button(self.inv_prev_button)
+        self._style_button(self.inv_next_button)
+        self.inventory_close_button = self._make_button(
+            self.inventory_root, i18n.t('inventory.close'), INV_MAIN_CX, -.41,
+            width=.30, height=.05, action=self.close_inventory, style='primary')
 
         self.held_icon = self._make_cursor_icon()
+        self._bring_to_front(self.inventory_root)
+
+    # ---------- 加载页 ----------
+    def _build_loading(self):
+        """加载页面：标题、阶段说明、进度条与百分比，风格沿用菜单卡片/主色。"""
+        self.loading_root = Entity(parent=camera.ui, enabled=False)
+        # 接近实底的深底遮罩，挡住后面尚未就绪的世界与手/菜单
+        Entity(parent=self.loading_root, model='quad',
+               color=color.rgba(.03, .045, .065, .97), scale=(4, 3), z=-10)
+        self.loading_card = Entity(parent=self.loading_root, model='quad',
+                                   color=CARD_COLOR, scale=(1.2, .44),
+                                   y=.03, z=-15)
+        self.loading_title = Text(parent=self.loading_root,
+                                  text=i18n.t('loading.title'),
+                                  origin=(0, 0), y=.165, scale=2.3,
+                                  color=color.white, z=UI_FRONT_Z)
+        self.loading_stage_text = Text(
+            parent=self.loading_root, text=i18n.t('loading.stage.prepare'),
+            origin=(0, 0), y=.072, scale=.62, color=SECTION_COLOR, z=UI_FRONT_Z)
+        # 进度条：外框 / 轨道 / 填充层（z 越小越靠前，填充在轨道之上）
+        self.loading_bar_border = Entity(
+            parent=self.loading_root, model='quad',
+            color=color.rgba(.52, .64, .82, .38), scale=(1, .064), y=.004, z=-16)
+        self.loading_bar_track = Entity(
+            parent=self.loading_root, model='quad',
+            color=color.rgba(.13, .17, .23, 1), scale=(1, .052), y=.004, z=-17)
+        self.loading_bar_fill = Entity(
+            parent=self.loading_root, model='quad',
+            color=color.rgba(.38, .72, .48, 1), scale=(.001, .042), y=.004, z=-18)
+        self.loading_percent_text = Text(parent=self.loading_root, text='0%',
+                                         origin=(0, 0), y=-.085, scale=.8,
+                                         color=color.white, z=UI_FRONT_Z)
+        self.loading_hint = Text(
+            parent=self.loading_root, text=i18n.t('loading.hint'),
+            origin=(0, 0), y=-.265, scale=.48,
+            color=color.rgba(.76, .80, .87, 1), z=UI_FRONT_Z)
+        self._editor_ui_prev = None
+        self.loading_progress = 0.0
+        self.layout_loading()
+
+    def show_loading(self, title=None):
+        """打开加载页（收起其它页面与游戏内 HUD，鼠标保持解锁）。"""
+        self._hide_screens()
+        self._enter_menu_ui()
+        self.loading_hint.text = i18n.t('loading.hint')
+        # 加载页临时隐藏 Ursina 右上角开发角标，窄屏也不会被裁切；离开页面时恢复
+        editor_ui = getattr(window, 'editor_ui', None)
+        if editor_ui is not None and self._editor_ui_prev is None:
+            self._editor_ui_prev = bool(editor_ui.enabled)
+            editor_ui.enabled = False
+        self.loading_root.enabled = True
+        self.loading_progress = 0.0
+        self.loading_title.text = title or i18n.t('loading.title')
+        self.set_loading_progress(0.0, i18n.t('loading.stage.prepare'))
+        self.layout_loading()
+        mouse.locked = False
+
+    def set_loading_progress(self, value, stage_text=None):
+        """更新加载进度（0..1）与当前阶段文案；进度条长度实时随之变化。"""
+        self.loading_progress = max(0.0, min(1.0, float(value)))
+        if stage_text is not None:
+            self.loading_stage_text.text = stage_text
+        self.layout_loading()
+        self.loading_percent_text.text = f'{int(round(self.loading_progress * 100))}%'
+
+    def layout_loading(self):
+        """按当前屏幕宽高比/宽度重算卡片、标题字号与进度条几何（适配窄屏/宽屏）。"""
+        if not hasattr(self, 'loading_card'):
+            return
+        half_w = max(.25, float(window.aspect_ratio) / 2)
+        bar_w = min(1.12, max(.36, half_w * 1.22), half_w * 1.62)
+        bar_w = max(.20, bar_w)
+        card_w = min(half_w * 1.84, bar_w + .30)
+        self.loading_card.scale = (card_w, .44)
+        self.loading_card.y = .03
+        self.loading_bar_border.scale = (bar_w + .012, .064)
+        self.loading_bar_track.scale = (bar_w, .052)
+        fill_w = bar_w * self.loading_progress
+        self.loading_bar_fill.enabled = self.loading_progress > .0005
+        self.loading_bar_fill.scale_x = max(.0004, fill_w)
+        self.loading_bar_fill.x = -bar_w / 2 + fill_w / 2
+
+        title_units = sum(2.0 if ord(c) > 127 else 1.0
+                          for c in str(self.loading_title.text or ''))
+        max_title_w = card_w * .86
+        title_scale = min(2.3, max(.8, max_title_w / max(1.0, title_units * .022)))
+        self.loading_title.scale = title_scale
+
+        hint_units = sum(2.0 if ord(c) > 127 else 1.0
+                         for c in str(self.loading_hint.text or ''))
+        hint_max_w = min(half_w * 1.72, max(1.0, card_w * 1.25))
+        hint_scale = min(.48, max(.28, hint_max_w / max(1.0, hint_units * .013)))
+        self.loading_hint.scale = hint_scale
 
     def _build_tooltip(self):
-        """悬停物品信息提示：固定尺寸的深色底板 + 三行文字。"""
-        self.tooltip_width = .42
-        self.tooltip_height = .105
-        # 必须比背包全屏遮罩（z=-10）更靠前，否则会被深度测试挡住
-        self.tooltip_root = Entity(parent=camera.ui, enabled=False, z=-20)
-        # UI 相机朝 +Z，z 越小越靠前：底板在后、文字在前
-        Entity(parent=self.tooltip_root, model='quad',
-               color=color.rgba(.05, .06, .08, .96),
-               scale=(self.tooltip_width, self.tooltip_height),
-               origin=(-.5, .5), z=.02)
+        """悬停物品信息提示：深色底板按文字真实包围盒自动包裹。"""
+        self.tooltip_width = .46
+        self.tooltip_height = .115
+        # 必须比背包控件（UI_FRONT_Z）更靠前，否则会被挡住
+        self.tooltip_root = Entity(parent=camera.ui, enabled=False, z=-30)
+        self.tooltip_bg = Entity(parent=self.tooltip_root, model='quad',
+                                 color=color.rgba(.05, .06, .08, .95),
+                                 scale=(self.tooltip_width, self.tooltip_height),
+                                 z=.02)
         self.tooltip_text = Text(parent=self.tooltip_root, text='',
-                                 origin=(-.5, .5), scale=.72,
+                                 origin=(-.5, .5), scale=.60,
                                  color=color.white, z=-.01)
 
     def _build_menu(self):
@@ -1053,7 +1206,7 @@ class GameUI:
         for root in (self.title_root, self.saves_root, self.servers_root,
                      self.server_add_root, self.lan_root, self.new_save_root,
                      self.player_root, self.settings_root, self.packs_root,
-                     self.keys_root, self.menu_root):
+                     self.keys_root, self.menu_root, self.loading_root):
             root.enabled = False
         self.settings_open = self.packs_open = self.keys_open = False
         self.menu_state['open'] = False
@@ -1062,6 +1215,10 @@ class GameUI:
         self.player_cancel_button.enabled = False
         if self.text_input.is_open:
             self.text_input.close()
+        editor_ui = getattr(window, 'editor_ui', None)
+        if editor_ui is not None and self._editor_ui_prev is not None:
+            editor_ui.enabled = self._editor_ui_prev
+            self._editor_ui_prev = None
 
     def hide_all_screens(self):
         """进入世界：收起所有页面 UI，恢复游戏内 HUD。"""
@@ -1456,7 +1613,7 @@ class GameUI:
         icon = Entity(parent=camera.ui, model=None,
                       texture=self.materials.texture if self.materials else None,
                       scale=(config.SLOT_SIZE * .85,) * 3,
-                      enabled=False, z=-18)
+                      enabled=False, z=-40)
         icon._block_id = None
         icon.set_two_sided(True)
         return icon
@@ -1511,12 +1668,22 @@ class GameUI:
                             else color.black66)
 
     def inventory_page_items(self):
-        """当前页显示的方块（创造背包是无限来源，内容固定）。"""
+        """当前页显示的方块 ID 列表（兼容外部读取；点击映射请用 inv_page_records）。"""
         start = self.inv_page * config.INVENTORY_PAGE_SIZE
-        return self.inventory[start:start + config.INVENTORY_PAGE_SIZE]
+        return [r['id'] for r in self._inv_records()[start:start + config.INVENTORY_PAGE_SIZE]]
+
+    def _inv_records(self):
+        """当前筛选/排序/模式下的完整记录列表。"""
+        if self.inv_mode == 'library':
+            return self.inv_model.query_library(
+                text=self.inv_query_text, category=self.inv_filter_cat,
+                sort=self.inv_sort)
+        return self.inv_model.query(
+            text=self.inv_query_text, category=self.inv_filter_cat,
+            sort=self.inv_sort)
 
     def inventory_page_count(self):
-        total = max(1, -(-len(self.inventory) // config.INVENTORY_PAGE_SIZE))
+        total = max(1, -(-self.inv_filtered_count // config.INVENTORY_PAGE_SIZE))
         return total
 
     def turn_inventory_page(self, delta):
@@ -1525,19 +1692,65 @@ class GameUI:
         self.refresh_inventory()
 
     def refresh_inventory(self):
-        page = self.inventory_page_items()
-        for i, (_bg, icon) in enumerate(self.inventory_ui):
-            block_id = page[i] if i < len(page) else None
-            self._set_slot_icon(icon, block_id)
-        # 方块数不超过一页时隐藏翻页控件（当前 24 种 < 27 格）
+        records = self._inv_records()
+        self.inv_filtered_count = len(records)
         pages = self.inventory_page_count()
+        self.inv_page %= pages
+        start = self.inv_page * config.INVENTORY_PAGE_SIZE
+        page = records[start:start + config.INVENTORY_PAGE_SIZE]
+        self.inv_page_records = list(page)
+        for i, (_bg, icon) in enumerate(self.inventory_ui):
+            block_id = page[i]['id'] if i < len(page) else None
+            self._set_slot_icon(icon, block_id)
+        self.inventory = self.inv_model.stored_ids()
+        self.refresh_hotbar()
+
         multi = pages > 1
-        self.inv_page_text.enabled = multi
         self.inv_prev_button.enabled = multi
         self.inv_next_button.enabled = multi
-        if multi:
-            self.inv_page_text.text = i18n.t('inventory.page').format(
-                page=self.inv_page + 1, total=pages)
+        self.inv_page_text.enabled = True
+        self.inv_page_text.text = i18n.t('inventory.page', page=self.inv_page + 1,
+                                         total=pages)
+
+        usage = self.inv_model.usage_map()
+        total_used, total_cap = self.inv_model.total_usage()
+        for key, btn in self.inv_cat_buttons:
+            if key == FILTER_ALL:
+                btn.text = f"{i18n.t('inv.cat.all')} {total_used}"
+            else:
+                u, cap = usage[key]
+                btn.text = f"{i18n.t('inv.cat.' + key)} {u}/{cap}"
+            self._select_button(btn, key == self.inv_filter_cat)
+
+        self.inv_search_button.text = (i18n.t('inventory.btn.search')
+                                       + ('*' if self.inv_query_text else ''))
+        self.inv_sort_button.text = i18n.t('inventory.btn.sort',
+                                           mode=i18n.t('inv.sort.' + self.inv_sort))
+        self.inv_mode_button.text = i18n.t(
+            'inventory.btn.to_storage' if self.inv_mode == 'library'
+            else 'inventory.btn.to_library')
+        self.inv_reset_button.text = i18n.t('inventory.btn.reset')
+        self.inventory_close_button.text = i18n.t('inventory.close')
+
+        if self.inv_filter_cat == FILTER_ALL:
+            label = i18n.t('inv.cat.all')
+            used, cap = total_used, total_cap
+        else:
+            label = i18n.t('inv.cat.' + self.inv_filter_cat)
+            used, cap = usage[self.inv_filter_cat]
+        summary = i18n.t('inventory.summary', label=label, used=used, cap=cap,
+                         count=len(records))
+        if self.inv_mode == 'library':
+            summary = i18n.t('inventory.library_tag') + summary
+        if self.inv_query_text:
+            summary += f" [{self.inv_query_text}]"
+        self.inv_summary_text.text = summary
+        equipped = sum(1 for x in self.hotbar if x is not None)
+        self.inv_hotbar_label.text = i18n.t(
+            'inventory.hotbar_label', count=equipped, cap=config.HOTBAR_SLOTS)
+        self.inv_total_text.text = (f"{i18n.t('inventory.total_capacity')} "
+                                    f"{total_used}/{total_cap}")
+        self.inv_status_text.text = self.inv_status
 
     # ---------- 暂停菜单导航 ----------
     def _menu_item_enabled(self, item):
@@ -1634,8 +1847,14 @@ class GameUI:
     def pack_status(pack_id):
         if not pack_id:
             return i18n.t('packs.builtin')
-        folder = config.ROOT_DIR / 'assets' / pack_id / 'blocks'
-        count = len(tuple(folder.glob('*.png'))) if folder.is_dir() else 0
+        names = set()
+        for base in (config.ROOT_DIR, config.BUNDLE_DIR):
+            if base is None:
+                continue
+            folder = base / 'assets' / pack_id / 'blocks'
+            if folder.is_dir():
+                names.update(p.name for p in folder.glob('*.png'))
+        count = len(names)
         return (i18n.t('packs.ready').format(count=count)
                 if count else i18n.t('packs.missing'))
 
@@ -1651,7 +1870,10 @@ class GameUI:
                 label.enabled = True
                 value.enabled = True
                 marker = i18n.t('packs.active') if pack_id == active else ''
-                value.text = f'{self.pack_status(pack_id)}  {marker}'.strip()
+                status = (i18n.t('packs.downloading')
+                          if packs.is_downloading(pack_id)
+                          else self.pack_status(pack_id))
+                value.text = f'{status}  {marker}'.strip()
                 bg.enabled = True
                 bg.color = (ROW_SELECTED if i == self.packs_index
                             else ROW_COLOR if i % 2 == 0 else ROW_STRIPE)
@@ -1672,6 +1894,7 @@ class GameUI:
         self.refresh_packs()
 
     def download_selected_pack(self):
+        """手动点下载也走后台线程，不冻结界面；完成后由 Game 回写状态。"""
         options = self.pack_options()
         if not options:
             return
@@ -1679,8 +1902,9 @@ class GameUI:
         if not pack_id:
             self.packs_status.text = i18n.t('packs.ready').format(count=0)
             return
-        ok = packs.ensure_pack(pack_id)
-        self.packs_status.text = i18n.t('packs.downloaded' if ok else 'packs.failed')
+        status = packs.start_background_download(pack_id, manual=True)
+        self.packs_status.text = i18n.t(
+            'packs.downloaded' if status == 'ready' else 'packs.downloading')
         self.refresh_packs()
 
     # ---------- 按键绑定页 ----------
@@ -1834,9 +2058,16 @@ class GameUI:
         self.refresh_keybinds()
 
         self.inventory_title.text = i18n.t('inventory.title')
+        self.loading_hint.text = i18n.t('loading.hint')
+        if hasattr(self, 'layout_loading'):
+            self.layout_loading()
         self.inventory_hint.text = i18n.t('inventory.hint')
+        self.inv_sidebar_title.text = i18n.t('inventory.categories')
+        self.inv_sidebar_hint.text = i18n.t('inventory.sidebar_hint')
         self.inv_prev_button.text = i18n.t('inventory.prev')
         self.inv_next_button.text = i18n.t('inventory.next')
+        self.inv_status = ''
+        self.refresh_inventory()
 
         self.settings_title.text = i18n.t('settings.title')
         self.settings_hint.text = i18n.t('settings.hint')
@@ -1907,9 +2138,13 @@ class GameUI:
             self.player_button.text = i18n.t('rename.confirm')
 
     def load_hotbar(self, save_data):
-        """从存档恢复快捷栏与选中格（无效条目置空）。"""
+        """从存档恢复快捷栏与选中格（无效条目置空），并恢复分类存储桶。"""
         if not save_data:
             return
+        inv_raw = save_data.get('inventory')
+        if isinstance(inv_raw, dict):
+            self.inv_model.restore_dict(inv_raw)
+            self.inventory = self.inv_model.stored_ids()
         saved_hotbar = save_data.get('hotbar')
         if isinstance(saved_hotbar, list):
             for i in range(config.HOTBAR_SLOTS):
@@ -1919,34 +2154,38 @@ class GameUI:
                                       else None)
             self.selected_slot = int(_save_number(
                 save_data.get('selected_slot'), 0, 0, config.HOTBAR_SLOTS - 1))
+        if hasattr(self, 'inventory_ui'):
+            self.refresh_hotbar()
+            self.refresh_inventory()
 
     # ---------- 格子命中 ----------
     @staticmethod
-    def slot_index_at(px, py, cols, rows, center_y):
+    def slot_index_at(px, py, cols, rows, center_y, center_x=0.0):
         """判断 UI 坐标落在哪个格子上；返回格子索引，未命中返回 None。"""
         step = config.SLOT_SIZE + config.SLOT_GAP
         half = config.SLOT_SIZE / 2
-        col = round(px / step + (cols - 1) / 2)
+        col = round((px - center_x) / step + (cols - 1) / 2)
         row = round((center_y - py) / step)
         if not (0 <= col < cols and 0 <= row < rows):
             return None
-        slot_x = (col - (cols - 1) / 2) * step
+        slot_x = center_x + (col - (cols - 1) / 2) * step
         slot_y = center_y - row * step
         if abs(px - slot_x) <= half and abs(py - slot_y) <= half:
             return row * cols + col
         return None
 
     def hovered_slot(self, point):
-        """返回鼠标悬停的 ('inventory'|'hotbar', 索引)；没命中返回 None。"""
+        """返回鼠标悬停的 ('inventory'|'hotbar', 页内索引)；没命中返回 None。"""
         if point is None:
             return None
         px, py = point
         inv_idx = self.slot_index_at(px, py, config.INVENTORY_COLS,
-                                     config.INVENTORY_ROWS, INVENTORY_TOP_Y)
+                                     config.INVENTORY_ROWS, INVENTORY_TOP_Y,
+                                     center_x=INV_MAIN_CX)
         if inv_idx is not None:
             return ('inventory', inv_idx)
         hot_idx = self.slot_index_at(px, py, config.HOTBAR_SLOTS, 1,
-                                     INVENTORY_HOTBAR_Y)
+                                     INVENTORY_HOTBAR_Y, center_x=INV_MAIN_CX)
         if hot_idx is not None:
             return ('hotbar', hot_idx)
         return None
@@ -1956,7 +2195,8 @@ class GameUI:
         """是否有页面占着鼠标（此时不能把指针锁回游戏中心）。"""
         return (self.menu_state['open'] or self.settings_open
                 or self.packs_open or self.keys_open or self.lan_open
-                or self.inventory_open or self.rename_open)
+                or self.inventory_open or self.rename_open
+                or self.loading_root.enabled)
 
     @staticmethod
     def _hit_button(point, button):
@@ -2230,13 +2470,30 @@ class GameUI:
         return True
 
     def inventory_click(self, point, left_click, right_click=False):
-        """背包：翻页按钮优先，其余交给 MC 式格子交互。
+        """分类背包点击分发：工具栏/分类栏优先，格子交给 handle_inventory_click。
 
-        翻页按钮的 on_click 已被置空，这里直接调用翻页方法，确保每次点击只翻
-        一页（否则 Ursina 在鼠标松开时还会对悬停按钮再触发一次，2 页时净变化
-        为 0，看起来"翻不动"并来回闪）。
+        搜索弹层打开期间吞掉背包点击，避免点到背后按钮；所有按钮只在这里
+        由物理点击触发一次，不依赖 Ursina on_click。
         """
+        if self.text_input.is_open:
+            return True
         if left_click:
+            if self._hit_button(point, self.inv_search_button):
+                self.open_inventory_search()
+                return True
+            if self._hit_button(point, self.inv_sort_button):
+                self.cycle_inventory_sort()
+                return True
+            if self._hit_button(point, self.inv_mode_button):
+                self.toggle_inventory_mode()
+                return True
+            if self._hit_button(point, self.inv_reset_button):
+                self.reset_inventory_filter()
+                return True
+            for key, btn in self.inv_cat_buttons:
+                if self._hit_button(point, btn):
+                    self.select_inventory_category(key)
+                    return True
             if (self.inv_prev_button.enabled
                     and self._hit_button(point, self.inv_prev_button)):
                 self.turn_inventory_page(-1)
@@ -2245,28 +2502,120 @@ class GameUI:
                     and self._hit_button(point, self.inv_next_button)):
                 self.turn_inventory_page(1)
                 return True
+            if self._hit_button(point, self.inventory_close_button):
+                self.close_inventory()
+                return True
         self.handle_inventory_click(point, left_click, right_click)
         return True
 
-    @staticmethod
-    def item_info(block_id):
-        """物品悬浮信息：名称 / ID / 颜色。"""
+    # ---------- 分类 / 筛选 / 搜索 / 模式 ----------
+    def select_inventory_category(self, category):
+        if category != FILTER_ALL and category not in CATEGORIES:
+            return False
+        self.inv_filter_cat = category
+        self.inv_page = 0
+        self.inv_status = ''
+        self.refresh_inventory()
+        return True
+
+    def cycle_inventory_sort(self):
+        index = SORT_MODES.index(self.inv_sort) if self.inv_sort in SORT_MODES else 0
+        self.inv_sort = SORT_MODES[(index + 1) % len(SORT_MODES)]
+        self.inv_page = 0
+        self.refresh_inventory()
+        return self.inv_sort
+
+    def reset_inventory_filter(self):
+        self.inv_filter_cat = FILTER_ALL
+        self.inv_query_text = ''
+        self.inv_sort = 'default'
+        self.inv_page = 0
+        self.inv_status = ''
+        self.refresh_inventory()
+
+    def toggle_inventory_mode(self):
+        self._return_cursor_item()
+        self.inv_mode = 'library' if self.inv_mode == 'storage' else 'storage'
+        self.inv_page = 0
+        self.inv_status = ''
+        self.refresh_inventory()
+        return self.inv_mode
+
+    def _inv_item_name(self, block_id):
+        return i18n.block_name(block_id, BLOCK_NAMES.get(block_id, str(block_id)))
+
+    def _inv_reason_text(self, reason):
+        return i18n.t('inventory.reason.' + str(reason))
+
+    def _set_inv_toolbar_enabled(self, enabled):
+        for btn in (self.inv_search_button, self.inv_sort_button,
+                    self.inv_mode_button, self.inv_reset_button):
+            btn.enabled = enabled
+
+    def open_inventory_search(self):
+        """打开关键词输入框（复用 TextInput 的物理打字/回车/Esc 通道）。"""
+        self._set_inv_toolbar_enabled(False)
+        self.text_input.open(
+            prompt=i18n.t('inventory.search_prompt'),
+            on_submit=self._search_submitted,
+            on_cancel=self._search_cancelled,
+            position=(INV_MAIN_CX, .345), width=.78, max_len=24,
+            text=self.inv_query_text)
+        self.text_input.bg.color = color.rgba(0, 0, 0, .94)
+        self.text_input.bg.z = -50
+        self.text_input.label.z = -51
+        self.inv_status_text.text = i18n.t('inventory.search_typing_hint')
+
+    def _search_submitted(self, text):
+        self.text_input.bg.scale_x = CHAT_WIDTH
+        self.text_input.bg.color = color.rgba(0, 0, 0, .55)
+        self._set_inv_toolbar_enabled(True)
+        self.inv_query_text = (text or '').strip()
+        self.inv_page = 0
+        records = self._inv_records()
+        self.inv_status = i18n.t('inventory.status.searched', count=len(records))
+        self.refresh_inventory()
+
+    def _search_cancelled(self):
+        self.text_input.bg.scale_x = CHAT_WIDTH
+        self.text_input.bg.color = color.rgba(0, 0, 0, .55)
+        self._set_inv_toolbar_enabled(True)
+        if self.inventory_open:
+            self.inv_status = ''
+            self.refresh_inventory()
+
+    def inventory_output_summary(self):
+        """供输出/调试查看各分类数量与容量（也可在控制台打印）。"""
+        return self.inv_model.summary()
+
+    def _return_cursor_item(self):
+        """把光标上的物品安全收回模型存储，再清空光标。"""
+        if self.held_item is not None:
+            self.inv_model.return_item(self.held_item, self.held_origin)
+        self.clear_held()
+        self.refresh_hotbar()
+
+
+    def item_info(self, block_id):
+        """物品悬浮信息：名称+分类 / ID / 颜色。"""
         if block_id is None:
             return ''
         name = i18n.block_name(block_id, BLOCK_NAMES.get(block_id, str(block_id)))
+        cat = category_of(block_id)
+        cat_label = i18n.t('inv.cat.' + cat) if cat else '-'
         r, g, b = BLOCKS.get(block_id, {}).get('color', (0, 0, 0))
-        return f'{name}\n{block_id}\n{i18n.t("tooltip.color")} {r},{g},{b}'
+        return (f'{name} [{cat_label}]\n{block_id}\n'
+                f'{i18n.t("tooltip.color")} {r},{g},{b}')
 
     def update_tooltip(self, point):
         """背包打开时按鼠标位置刷新悬浮提示。"""
-        if not self.inventory_open or point is None:
+        if not self.inventory_open or point is None or self.text_input.is_open:
             self.hide_tooltip()
             return
         slot = self.hovered_slot(point)
         if slot and slot[0] == 'inventory':
-            # 创造背包：页内索引换算成全局索引
-            index = self.inv_page * config.INVENTORY_PAGE_SIZE + slot[1]
-            block_id = self.inventory[index] if index < len(self.inventory) else None
+            block_id = (self.inv_page_records[slot[1]]['id']
+                        if slot[1] < len(self.inv_page_records) else None)
         else:
             block_id = self.hotbar[slot[1]] if slot else None
         if block_id is None and self.held_item is not None:
@@ -2275,15 +2624,27 @@ class GameUI:
             self.hide_tooltip()
             return
         text = self.item_info(block_id)
+        self.tooltip_root.enabled = True
+        self.tooltip_root.position = (0, 0, -30)
         if self.tooltip_text.text != text:
             self.tooltip_text.text = text
+        try:
+            lo, hi = self.tooltip_text.getTightBounds(self.tooltip_root)
+            tx0, ty0, tx1, ty1 = float(lo[0]), float(lo[1]), float(hi[0]), float(hi[1])
+        except Exception:
+            tx0, ty0, tx1, ty1 = 0.0, -.075, .42, 0.0
+        pad_x, pad_y = .018, .012
+        w, h = (tx1 - tx0) + pad_x * 2, (ty1 - ty0) + pad_y * 2
+        cx, cy = (tx0 + tx1) / 2, (ty0 + ty1) / 2
+        self.tooltip_bg.position = (cx, cy, .02)
+        self.tooltip_bg.scale = (w, h, 1)
+        self.tooltip_width, self.tooltip_height = w, h
+        # 背景框左上角对齐到光标右下方，并限制在屏幕可视范围内
+        bx_left, by_top = cx - w / 2, cy + h / 2
         half_w = window.aspect_ratio / 2
-        px = max(-half_w + .01,
-                 min(half_w - self.tooltip_width - .01, point[0] + .032))
-        py = max(-.5 + self.tooltip_height + .01,
-                 min(.5 - .01, point[1] - .032))
-        self.tooltip_root.position = (px, py, -20)
-        self.tooltip_root.enabled = True
+        target_x = max(-half_w + .01, min(half_w - w - .01, point[0] + .03))
+        target_top = max(-.5 + h + .01, min(.49, point[1] - .025))
+        self.tooltip_root.position = (target_x - bx_left, target_top - by_top, -30)
 
     def _move_held_icon(self, point):
         """手上的方块跟随鼠标（复用单个图标实体）。"""
@@ -2292,7 +2653,7 @@ class GameUI:
             return
         if self.held_item is not None and point is not None:
             self._set_slot_icon(icon, self.held_item)
-            icon.position = (point[0], point[1], -18)
+            icon.position = (point[0], point[1], -40)
         else:
             icon.enabled = False
 
@@ -2323,13 +2684,15 @@ class GameUI:
         mouse.locked = False
 
     def close_inventory(self):
-        if self.held_item is not None:
-            # 手上的物品来自快捷栏：放回原来的格子，避免关闭背包时丢失
-            if (self.held_from is not None
-                    and self.hotbar[self.held_from] is None):
-                self.hotbar[self.held_from] = self.held_item
-                self.refresh_hotbar()
-            self.clear_held()
+        """关闭背包：幂等，手上物品优先放回原槽，其余安全收回分类桶。"""
+        if not self.inventory_open:
+            return
+        if self.text_input.is_open:
+            self.text_input.close()
+            self.text_input.bg.scale_x = CHAT_WIDTH
+        self.text_input.bg.color = color.rgba(0, 0, 0, .55)
+        self._set_inv_toolbar_enabled(True)
+        self._return_cursor_item()
         self.inventory_open = False
         self.inventory_root.enabled = False
         self.hide_tooltip()
@@ -2337,9 +2700,10 @@ class GameUI:
         mouse.locked = True
 
     def clear_held(self):
-        """清空手上的物品（不等放回格子）。"""
+        """清空光标物品引用（不修改模型存储）。"""
         self.held_item = None
         self.held_from = None
+        self.held_origin = None
         if self.held_icon is not None:
             self.held_icon.enabled = False
 
@@ -2453,12 +2817,32 @@ class GameUI:
         if self.on_quit_to_title:
             self.on_quit_to_title()
 
-    # ---------- 背包鼠标交互（类 MC 创造模式） ----------
-    def handle_inventory_click(self, point, left_click, right_click=False):
-        """左键：背包格拿起 / 快捷栏格放下或交换；右键：清空快捷栏格。
+    # ---------- 背包鼠标交互 ----------
+    def _unequip_hotbar_to_storage(self, idx):
+        """右键快捷栏：把装备格物品移回其分类存储桶（桶满则保留并提示）。"""
+        item = self.hotbar[idx]
+        if item is None:
+            return
+        # 桶内已有同款（装备副本）时直接清空装备格即可，物品仍安全留在桶里
+        bucket = self.inv_model.buckets.get(category_of(item), [])
+        if item in bucket:
+            self.inv_model.take(('hotbar', idx))
+            self.inv_status = i18n.t('inventory.status.removed',
+                                     name=self._inv_item_name(item))
+            return
+        ok, reason, _slot = self.inv_model.add_item(item)
+        if ok:
+            self.inv_model.take(('hotbar', idx))
+            self.inv_status = i18n.t('inventory.status.added',
+                                     name=self._inv_item_name(item))
+        else:
+            self.inv_status = self._inv_reason_text(reason)
 
-        创造背包是无限来源，从背包拿起的方块关闭界面时直接丢弃；
-        只有从快捷栏拿起的才会在关闭时放回原格。
+    def handle_inventory_click(self, point, left_click, right_click=False):
+        """左键拿起/交换/添加，右键从存储移除或把快捷栏物品移回存储桶。
+
+        光标上的物品是模型外的唯一一份：拿起时从源槽位 take，放下时 put 并把
+        被替换物品带回光标，因此移动过程中容量与分类归属始终一致。
         """
         if not (left_click or right_click):
             return
@@ -2467,28 +2851,65 @@ class GameUI:
             return
         which, idx = slot
         if which == 'inventory':
-            if not left_click:
+            record = (self.inv_page_records[idx]
+                      if idx < len(self.inv_page_records) else None)
+            if record is None:
                 return
-            items = self.inventory_page_items()
-            if idx >= len(items):
+            block_id = record['id']
+            if self.inv_mode == 'library':
+                if left_click:
+                    ok, reason, _slot = self.inv_model.add_item(block_id)
+                    if ok:
+                        self.inv_status = i18n.t(
+                            'inventory.status.added',
+                            name=self._inv_item_name(block_id))
+                    else:
+                        self.inv_status = self._inv_reason_text(reason)
+                    self.refresh_inventory()
                 return
-            self.held_item = items[idx]
-            self.held_from = None
-        else:
-            if idx >= len(self.hotbar):
-                return
-            self.selected_slot = idx
             if right_click:
-                self.hotbar[idx] = None
-            elif self.held_item is None:
-                # 空手左键：拿起这一格
-                if self.hotbar[idx] is not None:
-                    self.held_item = self.hotbar[idx]
-                    self.held_from = idx
-                    self.hotbar[idx] = None
+                removed = self.inv_model.take(record['loc'])
+                if removed is not None:
+                    self.inv_status = i18n.t(
+                        'inventory.status.removed',
+                        name=self._inv_item_name(removed))
+                self.refresh_inventory()
+                return
+            if self.held_item is None:
+                item = self.inv_model.take(record['loc'])
+                if item is not None:
+                    self.held_item = item
+                    self.held_origin = record['loc']
+                    self.held_from = None
+                self.inv_status = ''
             else:
-                # 手上有方块：放下，并把原格的方块换到手上
-                self.hotbar[idx], self.held_item = (self.held_item,
-                                                    self.hotbar[idx])
-                self.held_from = idx if self.held_item is not None else None
-            self.refresh_hotbar()
+                ok, old, reason = self.inv_model.put(record['loc'], self.held_item)
+                if ok:
+                    self.held_item = old
+                    self.held_origin = record['loc'] if old is not None else None
+                    self.held_from = None
+                    self.inv_status = ''
+                else:
+                    self.inv_status = self._inv_reason_text(reason)
+            self.refresh_inventory()
+            return
+
+        if idx >= len(self.hotbar):
+            return
+        self.selected_slot = idx
+        if right_click:
+            self._unequip_hotbar_to_storage(idx)
+        elif self.held_item is None:
+            item = self.inv_model.take(('hotbar', idx))
+            if item is not None:
+                self.held_item = item
+                self.held_origin = ('hotbar', idx)
+                self.held_from = idx
+        else:
+            ok, old, _reason = self.inv_model.put(('hotbar', idx), self.held_item)
+            if ok:
+                self.held_item = old
+                self.held_from = idx if old is not None else None
+                self.held_origin = ('hotbar', idx) if old is not None else None
+        self.refresh_hotbar()
+        self.refresh_inventory()

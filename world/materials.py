@@ -26,6 +26,7 @@ class BlockMaterials:
         if not texture_dir.is_dir():
             texture_dir = config.ROOT_DIR / 'assets' / 'worldbox' / 'blocks'
         self.texture_dir = texture_dir
+        self.namespace = namespace
         self.block_ids = list(BLOCK_IDS)
 
         # 收集所有需要生成贴图的变体（基础方块 + 声明的状态变体）
@@ -87,7 +88,12 @@ class BlockMaterials:
     def _cache_file_tile(self, filename):
         """把磁盘上的 16x16 贴图读入缓存（同一贴图多个方块/槽位复用）。"""
         path = self.texture_dir / filename
-        if not path.exists():
+        if not path.is_file() and config.BUNDLE_DIR is not None:
+            # 打包安装包内直接附带的贴图（只读目录）也可直接读取
+            bundled = config.BUNDLE_DIR / 'assets' / self.namespace / 'blocks' / filename
+            if bundled.is_file():
+                path = bundled
+        if not path.is_file():
             return False
         try:
             image = Image.open(path).convert('RGBA')

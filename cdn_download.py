@@ -130,23 +130,63 @@ def read_pack_id(path):
         return None
 
 
-def ensure_pack(path, root=Path("."), force=False,
-                timeout=30, retries=3, log=True):
-    """程序化接口：确保一个资源包的纹理都已下载到 root。
+def is_valid_png(path):
+    """快速本地判断：文件存在且是 PNG（只看大小与魔数，不发网络请求）。"""
+    try:
+        if not path.is_file() or path.stat().st_size < 64:
+            return False
+        with open(path, "rb") as f:
+            return f.read(8) == b"\x89PNG\r\n\x1a\n"
+    except OSError:
+        return False
 
-    返回 (成功数, 失败数)。已存在的文件默认跳过。
+
+def missing_entries(entries, root=Path("."), check_magic=False):
+    """本地缺失或损坏的条目；默认只 stat 不读文件头，启动扫描极快。"""
+    root = Path(root)
+    out = []
+    for url, dest in entries:
+        target = root / dest
+        if check_magic:
+            if not is_valid_png(target):
+                out.append((url, dest))
+        else:
+            try:
+                if not target.is_file() or target.stat().st_size < 64:
+                    out.append((url, dest))
+            except OSError:
+                out.append((url, dest))
+    return out
+
+
+def ensure_pack(path, root=Path("."), force=False,
+                timeout=10, retries=2, log=True, workers=8):
+    """程序化接口：并发补齐资源包缺失纹理到 root（同步等待全部完成）。
+
+    返回 (成功数, 失败数)。已存在且是 PNG 的文件跳过；游戏启动请用
+    world.packs 的后台非阻塞接口，不要直接调用本函数卡住主线程。
     """
+    from concurrent.futures import ThreadPoolExecutor
+
     pack_id, entries = load_pack(path)
     root = Path(root)
     root.mkdir(parents=True, exist_ok=True)
+    todo = [(url, dest) for url, dest in entries
+            if force or not is_valid_png(root / dest)]
     if log:
-        print(f"[资源包] {pack_id or '(未命名)'} <- {path}，共 {len(entries)} 项")
-    ok = fail = 0
-    for url, dest in entries:
-        if download_one(url, dest, root, force, timeout, retries, log=log):
-            ok += 1
-        else:
-            fail += 1
+        print(f"[资源包] {pack_id or '(未命名)'}: 共 {len(entries)} 项，需下载 {len(todo)} 项")
+    ok = len(entries) - len(todo)
+    fail = 0
+    if todo:
+        with ThreadPoolExecutor(max_workers=max(1, min(workers, len(todo)))) as pool:
+            results = list(pool.map(
+                lambda item: download_one(item[0], item[1], root, force,
+                                          timeout, retries, log=False),
+                todo))
+        ok += sum(1 for r in results if r)
+        fail = sum(1 for r in results if not r)
+    if log:
+        print(f"[资源包] {pack_id or '(未命名)'}: 可用 {ok} 项，失败 {fail} 项")
     return ok, fail
 
 

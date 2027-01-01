@@ -91,6 +91,16 @@ def prepare():
     if not fonts:
         print('[!] No CJK font found; Chinese text will fall back to ASCII.')
 
+    # 构建机已下载的资源包贴图一并打包（pyproject 已包含 briefcase_src/assets）
+    assets_root = ROOT / 'assets'
+    if assets_root.is_dir():
+        for pack_dir in sorted(assets_root.iterdir()):
+            blocks_dir = pack_dir / 'blocks'
+            if pack_dir.is_dir() and blocks_dir.is_dir():
+                shutil.copytree(blocks_dir,
+                                SRC / 'assets' / pack_dir.name / 'blocks',
+                                dirs_exist_ok=True)
+
     # 生成简单的应用图标（不入库，CI/本地构建时生成）
     (ROOT / 'resources').mkdir(exist_ok=True)
     try:

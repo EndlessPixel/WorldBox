@@ -32,7 +32,7 @@ SIDE_DIRECTIONS = (
 
 
 class VoxelWorld:
-    def __init__(self, save_data=None):
+    def __init__(self, save_data=None, defer_build=False):
         self.world_blocks = {}     # (x, y, z) -> 下层方块 id
         self.world_uppers = {}     # (x, y, z) -> 上层方块 id（半砖）
         self.world_edits = {}      # 玩家改动：(x, y, z) -> {'b', 't', 'c'}
@@ -42,11 +42,42 @@ class VoxelWorld:
         self.chunk_meshes = {}     # (cx, cz) -> Entity
         self.chunks_per_axis = math.ceil(config.WORLD_SIZE / config.CHUNK_SIZE)
         self.block_tint = color.white
-        self.materials = BlockMaterials()
+        self.materials = None
+        if not defer_build:
+            self.materials = BlockMaterials()
+            self._fill_layers()
+            self._apply_saved_edits(save_data)
+            self.build_all()
 
-        self._fill_layers()
+    def iter_load(self, save_data, col_batch=16, chunk_batch=4):
+        """分步构建世界（供加载页每帧推进）：逐步 yield (阶段文案键, 总进度 0..1)。
+
+        与同步 __init__ 共用同一套填充、读档与区块网格方法，结果完全一致，
+        只是把耗时工作拆成多帧小批执行，使主线程能实时重绘进度条。
+        """
+        self.materials = BlockMaterials()
+        yield 'loading.stage.materials', 0.12
+
+        layer_ids = self._layer_ids()
+        cols = list(range(config.WORLD_SIZE))
+        total_cols = max(1, len(cols))
+        for start in range(0, len(cols), max(1, col_batch)):
+            self._fill_columns(cols[start:start + col_batch], layer_ids)
+            frac = min(len(cols), start + max(1, col_batch)) / total_cols
+            yield 'loading.stage.terrain', 0.12 + 0.22 * frac
+
         self._apply_saved_edits(save_data)
-        self.build_all()
+        yield 'loading.stage.edits', 0.40
+
+        coords = [(cx, cz) for cx in range(self.chunks_per_axis)
+                  for cz in range(self.chunks_per_axis)]
+        total_chunks = max(1, len(coords))
+        step = max(1, chunk_batch)
+        for start in range(0, len(coords), step):
+            for cx, cz in coords[start:start + step]:
+                self.rebuild_chunk(cx, cz)
+            done = min(len(coords), start + step)
+            yield 'loading.stage.chunks', 0.40 + 0.52 * (done / total_chunks)
 
     # ---------- 数据 ----------
     def chunk_coord(self, x, z):
@@ -207,15 +238,24 @@ class VoxelWorld:
             i += 1
         return low, high
 
-    def _fill_layers(self):
-        """初始世界分层填充（顶层草方块顶面正好落在 y=0）。"""
+    @staticmethod
+    def _layer_ids():
         layer_ids = []
         for block_id, count in config.WORLD_LAYERS:
             layer_ids.extend([block_id if block_id in BLOCKS else DEFAULT_BLOCK_ID] * count)
-        for x in range(config.WORLD_SIZE):
+        return layer_ids
+
+    def _fill_columns(self, xs, layer_ids=None):
+        if layer_ids is None:
+            layer_ids = self._layer_ids()
+        for x in xs:
             for z in range(config.WORLD_SIZE):
                 for offset, block_id in enumerate(layer_ids):
                     self.add_block(x, config.MIN_BLOCK_Y + offset, z, block_id)
+
+    def _fill_layers(self):
+        """初始世界分层填充（顶层草方块顶面正好落在 y=0）。"""
+        self._fill_columns(range(config.WORLD_SIZE))
 
     def _apply_saved_edits(self, save_data):
         """应用存档里的方块改动（坐标与 ID 都校验，损坏条目直接跳过）。"""
@@ -290,9 +330,15 @@ class VoxelWorld:
         return None, None
 
     def _covers_plane(self, x, y, z, plane):
-        """该格是否有实体覆盖给定水平面。"""
-        for (y0, y1, _) in self.segments(x, y, z):
-            if y0 - 1e-6 <= plane <= y1 + 1e-6:
+        """该格是否有单个实心盒紧贴 plane 并完整覆盖整格水平面。
+
+        必须按真实盒判断：楼梯/半砖不能用整格包络，否则倒置楼梯下方的方块
+        顶面会被误剔除，从镂空处直接看穿地面。
+        """
+        for b in self.cell_boxes(x, y, z):
+            touches = abs(b[1] - plane) < 1e-6 or abs(b[4] - plane) < 1e-6
+            if (touches and b[0] <= x + 1e-6 and b[3] >= x + 1.0 - 1e-6
+                    and b[2] <= z + 1e-6 and b[5] >= z + 1.0 - 1e-6):
                 return True
         return False
 
@@ -466,7 +512,8 @@ class VoxelWorld:
             r_lo, r_hi = b_box[0], b_box[3]
         else:
             r_lo, r_hi = b_box[2], b_box[5]
-        l_lo, l_hi = (0.0, r_lo) if r_lo > 0.5 else (r_hi, 1.0)
+        # B 占高半格 [0.5,1]（r_lo=0.5）时补集是 [0,0.5]；B 占低半格时补集是 [0.5,1]
+        l_lo, l_hi = (0.0, 0.5) if r_lo > 0.0 else (0.5, 1.0)
 
         def span_bounds(lo_a, hi_a, py, lo_c, hi_c):
             # (沿朝向轴区间, 平面高度, 垂直轴区间) → 水平面 6 元组
