@@ -15,7 +15,7 @@ FILTER_ALL = 'all'
 SORT_MODES = ('default', 'type', 'name', 'color')
 
 DEFAULT_CAPACITIES = {
-    'stairs': 128,    # 当前 102 种，留出扩展余量
+    'stairs': 256,    # 当前 203 种，留出扩展余量
     'slabs': 128,     # 当前 106 种
     'wood': 72,
     'stone': 108,

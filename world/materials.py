@@ -15,6 +15,7 @@ from .blocks import (BLOCK_IDS, BLOCKS, DEFAULT_BLOCK_ID, FACE_SLOTS,
                      textures_for)
 
 TILE = 16
+ATLAS_GRID_COLS = 128     # 图集每行最多放 128 个变体列，避免宽度超出 GPU 纹理上限
 GRASS_TINT = (0.62, 1.10, 0.48)
 
 
@@ -39,17 +40,22 @@ class BlockMaterials:
                                           textures_for(block_id, states))
             self.variant_keys.append(key)
 
-        width = max(1, len(self.variant_keys)) * TILE
-        self.atlas = Image.new('RGBA',
-                               (width, TILE * len(FACE_SLOTS)),
-                               (0, 0, 0, 0))
+        count = max(1, len(self.variant_keys))
+        cols = min(ATLAS_GRID_COLS, count)
+        self._atlas_cols = cols
+        rows = (count + cols - 1) // cols
+        self.atlas = Image.new(
+            'RGBA', (cols * TILE, rows * len(FACE_SLOTS) * TILE),
+            (0, 0, 0, 0))
         self._tile_cache = {}
         self.uvs = {}
         for col, key in enumerate(self.variant_keys):
             self.uvs[key] = {}
+            gx = (col % cols) * TILE
+            gy = (col // cols) * (TILE * len(FACE_SLOTS))
             for row, slot in enumerate(FACE_SLOTS):
                 tile = self._load_tile(key, slot)
-                self.atlas.paste(tile, (col * TILE, row * TILE))
+                self.atlas.paste(tile, (gx, gy + row * TILE))
                 self.uvs[key][slot] = self._uv(col, row)
 
         self.texture = Texture(self.atlas, filtering='nearest')
@@ -76,7 +82,9 @@ class BlockMaterials:
             if cached is not None or self._cache_file_tile(filename):
                 cached = self._tile_cache[filename]
                 image = cached.copy()
-                if block_id == 'worldbox:grass.block':
+                stem = block_id.split(':')[-1].split('.')[0]
+                if stem == 'grass' or stem.startswith('grass_'):
+                    # 草方块以及由它派生的草楼梯等也要染绿顶面/草边
                     face = ('top' if slot == 'top'
                             else 'bottom' if slot == 'bottom' else 'side')
                     self._tint_grass(image, face)
@@ -145,12 +153,15 @@ class BlockMaterials:
     def _uv(self, col, row):
         """图集里一格 tile 的 UV（内缩半像素，避免采样到相邻格）。"""
         width, height = self.atlas.size
+        cols = getattr(self, '_atlas_cols', max(1, width // TILE))
         pad = 0.5
+        px0 = (col % cols) * TILE
+        py0 = ((col // cols) * len(FACE_SLOTS) + row) * TILE
         return (
-            (col * TILE + pad) / width,
-            1 - ((row + 1) * TILE - pad) / height,
-            ((col + 1) * TILE - pad) / width,
-            1 - (row * TILE + pad) / height,
+            (px0 + pad) / width,
+            1 - (py0 + TILE - pad) / height,
+            (px0 + TILE - pad) / width,
+            1 - (py0 + pad) / height,
         )
 
     # ---------- 3D 物品图标 ----------
