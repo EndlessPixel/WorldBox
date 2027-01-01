@@ -143,6 +143,15 @@ def _stem(block_id):
     return stem
 
 
+# 自发光方块（贴图基名）：它们及它们的半砖/楼梯变种都发光
+LIGHT_STEMS = {'glowstone', 'sea_lantern', 'shroomlight'}
+
+
+def is_light_block(block_id):
+    """方块是否自发光（含其半砖/楼梯变种）。"""
+    return isinstance(block_id, str) and _stem(block_id) in LIGHT_STEMS
+
+
 def _default_textures(block_id):
     name = f'{_stem(block_id)}.png'
     return {'top': name, 'bottom': name, 'side': name}

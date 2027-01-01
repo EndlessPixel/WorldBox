@@ -15,8 +15,12 @@ from ursina import Entity, Mesh, color, destroy
 from . import config
 from .blocks import (BLOCKS, DEFAULT_BLOCK_ID, SLAB_HEIGHT, STAIR_AXIS,
                      STAIR_CCW, STAIR_DIRS, STAIR_OPPOSITE, block_boxes,
-                     is_slab, is_stairs, normalize_states, states_for,
-                     variant_key)
+                     is_light_block, is_slab, is_stairs, normalize_states,
+                     states_for, variant_key)
+
+# 发光方块照亮邻近格子的半径（切比雪夫距离）；亮度随距离线性衰减
+LIGHT_RADIUS = 3
+GLOW_BOOST = (1.55, 1.48, 1.32)   # 发光面颜色增益（略偏暖）
 from .components import BLOCK_STATE, ComponentStore
 from .materials import BlockMaterials
 
@@ -41,6 +45,8 @@ class VoxelWorld:
         self.components = ComponentStore()   # (x,y,z,layer) 上的可插拔数据组件
         self.chunk_blocks = {}     # (cx, cz) -> {(x, y, z), ...}
         self.chunk_meshes = {}     # (cx, cz) -> Entity
+        self.glow_meshes = {}      # (cx, cz) -> 发光面 Entity（不随昼夜变暗）
+        self.light_cells = set()   # 自发光方块位置 (x, y, z)
         self.chunks_per_axis = math.ceil(config.WORLD_SIZE / config.CHUNK_SIZE)
         self.block_tint = color.white
         self.materials = None
@@ -48,6 +54,7 @@ class VoxelWorld:
             self.materials = BlockMaterials()
             self._fill_layers()
             self._apply_saved_edits(save_data)
+            self._collect_light_cells()
             self.build_all()
 
     def iter_load(self, save_data, col_batch=16, chunk_batch=4):
@@ -68,6 +75,7 @@ class VoxelWorld:
             yield 'loading.stage.terrain', 0.12 + 0.22 * frac
 
         self._apply_saved_edits(save_data)
+        self._collect_light_cells()
         yield 'loading.stage.edits', 0.40
 
         coords = [(cx, cz) for cx in range(self.chunks_per_axis)
@@ -79,6 +87,18 @@ class VoxelWorld:
                 self.rebuild_chunk(cx, cz)
             done = min(len(coords), start + step)
             yield 'loading.stage.chunks', 0.40 + 0.52 * (done / total_chunks)
+
+    # ---------- 发光方块 ----------
+    def _is_light_at(self, key):
+        return (is_light_block(self.world_blocks.get(key))
+                or is_light_block(self.world_uppers.get(key)))
+
+    def _collect_light_cells(self):
+        """扫描全部方块，建立自发光方块位置集合（含半砖/楼梯变种）。"""
+        self.light_cells = {k for k, v in self.world_blocks.items()
+                            if is_light_block(v)}
+        self.light_cells |= {k for k, v in self.world_uppers.items()
+                             if is_light_block(v)}
 
     # ---------- 数据 ----------
     def chunk_coord(self, x, z):
@@ -123,6 +143,10 @@ class VoxelWorld:
             self.world_blocks[key] = block_id
             if not is_slab(block_id):
                 self.world_uppers.pop(key, None)   # 整块占满整格
+        if self._is_light_at(key):
+            self.light_cells.add(key)
+        else:
+            self.light_cells.discard(key)
         # 方块状态也是一种组件，空差异会自动从组件存储里移除
         self.components.set(BLOCK_STATE, (x, y, z, layer),
                             normalize_states(block_id, states))
@@ -143,6 +167,8 @@ class VoxelWorld:
         # 不管是否真挖到方块都清理该位置组件，避免残留运行时数据
         for item in ((0, 1) if layer is None else (layer,)):
             self.components.remove_pos((x, y, z, item))
+        if not self._is_light_at(key):
+            self.light_cells.discard(key)
         return changed
 
     def can_place(self, x, y, z, layer, block_id):
@@ -464,13 +490,36 @@ class VoxelWorld:
 
         整块/半砖按 0.5 米段合并，楼梯按「整半板 + 高阶半块」绘制 L 形网格；
         侧面贴图按在 1 格内的局部 UV 区间裁剪，邻居遮挡按真实实体盒判断。
+
+        发光方块及其光照半径内的格子单独输出一份发光网格（第二返回值）：
+        该网格不参与昼夜调暗，夜里周围变暗时依然保持明亮。
         """
         vertices, triangles, colors, uvs = [], [], [], []
+        g_vertices, g_triangles, g_colors, g_uvs = [], [], [], []
+        # 收集影响本区块的发光格亮度（切比雪夫距离线性衰减）
+        glow_bright = {}
+        if self.light_cells:
+            cx0, cz0 = cx * config.CHUNK_SIZE, cz * config.CHUNK_SIZE
+            cx1, cz1 = cx0 + config.CHUNK_SIZE, cz0 + config.CHUNK_SIZE
+            r = LIGHT_RADIUS
+            for (lx, ly, lz) in self.light_cells:
+                if not (cx0 - r <= lx < cx1 + r and cz0 - r <= lz < cz1 + r):
+                    continue
+                for dx in range(-r, r + 1):
+                    for dy in range(-r, r + 1):
+                        for dz in range(-r, r + 1):
+                            d = max(abs(dx), abs(dy), abs(dz))
+                            b = 1.0 - 0.75 * d / (r + 1)
+                            key = (lx + dx, ly + dy, lz + dz)
+                            if (cx0 <= key[0] < cx1 and cz0 <= key[2] < cz1
+                                    and b > glow_bright.get(key, 0.0)):
+                                glow_bright[key] = b
         for (x, y, z) in self.chunk_blocks.get((cx, cz), ()):
             segments = self.segments(x, y, z)
             if not segments:
                 continue
             checker = 1.0 if (x + z) % 2 == 0 else 0.94   # 棋盘微调，方便看出 1 米格
+            cell_bright = glow_bright.get((x, y, z))
 
             for (y0, y1, block_id) in segments:
                 layer = 0 if abs(y0 - y) < 1e-6 else 1
@@ -481,8 +530,15 @@ class VoxelWorld:
                           or self.materials.uvs[DEFAULT_BLOCK_ID])
 
                 def add_face(corners, shade, face_key, v_frac=None, uv_coords=None):
-                    start = len(vertices)
+                    if cell_bright is not None:
+                        vs, ts, cs, us = (g_vertices, g_triangles,
+                                          g_colors, g_uvs)
+                    else:
+                        vs, ts, cs, us = vertices, triangles, colors, uvs
+                    start = len(vs)
                     factor = shade * checker
+                    if cell_bright is not None:
+                        factor *= cell_bright
                     u0, v0, u1, v1 = uv_set.get(face_key) or uv_set['side']
                     if uv_coords is not None:
                         face_uv = [(u0 + (u1 - u0) * fu, v0 + (v1 - v0) * fv)
@@ -497,11 +553,11 @@ class VoxelWorld:
                             v1 = full0 + (full1 - full0) * b
                         face_uv = ((u0, v0), (u0, v1), (u1, v1), (u1, v0))
                     for (vx, vy, vz), (uu, vv) in zip(corners, face_uv):
-                        vertices.append((vx, vy, vz))
-                        colors.append((factor, factor, factor, 1.0))
-                        uvs.append((uu, vv))
-                    triangles.extend(((start, start + 1, start + 2),
-                                      (start, start + 2, start + 3)))
+                        vs.append((vx, vy, vz))
+                        cs.append((factor, factor, factor, 1.0))
+                        us.append((uu, vv))
+                    ts.extend(((start, start + 1, start + 2),
+                               (start, start + 2, start + 3)))
 
                 def emit_box_quad(face_key, bounds):
                     bx0, by0, bz0, bx1, by1, bz1 = bounds
@@ -578,8 +634,12 @@ class VoxelWorld:
                                      v_frac=(low - y, high - y))
                         low = high
 
-        return Mesh(vertices=vertices, triangles=triangles, colors=colors, uvs=uvs,
-                    mode='triangle')
+        glow = None
+        if g_vertices:
+            glow = Mesh(vertices=g_vertices, triangles=g_triangles,
+                        colors=g_colors, uvs=g_uvs, mode='triangle')
+        return (Mesh(vertices=vertices, triangles=triangles, colors=colors,
+                     uvs=uvs, mode='triangle'), glow)
 
     def _emit_stairs_faces(self, x, y, z, block_id, state_diff, emit_quad, uv_set):
         """绘制单格楼梯的暴露面（直跑/内外转角、正放/倒置通用）。
@@ -676,32 +736,54 @@ class VoxelWorld:
         序问题出现空洞；被替换下来的旧模型节点要 removeNode 释放，避免内存泄漏。
         """
         key = (cx, cz)
-        mesh = self.build_chunk_mesh(cx, cz)
+        mesh, glow_mesh = self.build_chunk_mesh(cx, cz)
         entity = self.chunk_meshes.get(key)
         if not mesh.vertices:
             # 没有任何暴露面：隐藏实体即可，不必销毁（避免反复建销闪烁）
             if entity is not None:
                 entity.enabled = False
+        else:
+            old_model = entity.model if entity is not None else None
+            if entity is None:
+                entity = Entity(model=mesh, texture=self.materials.texture)
+                entity.set_two_sided(True)   # 兜底：即使绕序偏差也不会出现空洞
+                entity.color = self.block_tint
+                self.chunk_meshes[key] = entity
+            else:
+                entity.model = mesh            # 旧模型被摘下
+                entity.texture = self.materials.texture
+                entity.set_two_sided(True)     # 换模型后重新关闭背面剔除
+                entity.color = self.block_tint
+            # 关键：Ursina 的 model setter 会把模型节点强制设为 M_dual 透明，
+            # 导致 64 个巨大区块网格每帧按距离重新排序、进入透明渲染管线，
+            # 互相穿插处出现闪烁。所有方块纹理都是不透明的，这里强制改回
+            # 不透明（M_none），让它们走不透明管线、正确写深度，彻底消除闪烁。
+            # 必须在 model 赋值之后执行（setter 会把它改回 M_dual）。
+            entity.model.setTransparency(TransparencyAttrib.M_none)
+            if old_model is not None:
+                old_model.removeNode()         # 释放被替换下来的旧模型节点
+            entity.enabled = True
+        self._rebuild_glow_entity(key, glow_mesh)
+    def _rebuild_glow_entity(self, key, glow_mesh):
+        """管理区块的发光面实体：不随昼夜调暗，颜色略提亮呈发光感。"""
+        entity = self.glow_meshes.get(key)
+        if glow_mesh is None:
+            if entity is not None:
+                entity.enabled = False
             return
         old_model = entity.model if entity is not None else None
         if entity is None:
-            entity = Entity(model=mesh, texture=self.materials.texture)
-            entity.set_two_sided(True)   # 兜底：即使绕序偏差也不会出现空洞
-            entity.color = self.block_tint
-            self.chunk_meshes[key] = entity
+            entity = Entity(model=glow_mesh, texture=self.materials.texture)
+            entity.set_two_sided(True)
+            self.glow_meshes[key] = entity
         else:
-            entity.model = mesh            # 旧模型被摘下
+            entity.model = glow_mesh
             entity.texture = self.materials.texture
-            entity.set_two_sided(True)     # 换模型后重新关闭背面剔除
-            entity.color = self.block_tint
-        # 关键：Ursina 的 model setter 会把模型节点强制设为 M_dual 透明，
-        # 导致 64 个巨大区块网格每帧按距离重新排序、进入透明渲染管线，
-        # 互相穿插处出现闪烁。所有方块纹理都是不透明的，这里强制改回
-        # 不透明（M_none），让它们走不透明管线、正确写深度，彻底消除闪烁。
-        # 必须在 model 赋值之后执行（setter 会把它改回 M_dual）。
+            entity.set_two_sided(True)
         entity.model.setTransparency(TransparencyAttrib.M_none)
+        entity.setColorScale(*GLOW_BOOST, 1.0)
         if old_model is not None:
-            old_model.removeNode()         # 释放被替换下来的旧模型节点
+            old_model.removeNode()
         entity.enabled = True
 
     def rebuild_around(self, x, z):
@@ -716,6 +798,14 @@ class VoxelWorld:
             affected.add((cx, cz - 1))
         if z % config.CHUNK_SIZE == config.CHUNK_SIZE - 1 and cz < self.chunks_per_axis - 1:
             affected.add((cx, cz + 1))
+        if any(k[0] == x and k[2] == z for k in self.light_cells):
+            # 发光方块的光照影响半径超出邻格：影响到的区块全部重建
+            half = (config.CHUNK_SIZE - 1 + LIGHT_RADIUS) // config.CHUNK_SIZE
+            for dx in range(-half, half + 1):
+                for dz in range(-half, half + 1):
+                    ncx, ncz = cx + dx, cz + dz
+                    if 0 <= ncx < self.chunks_per_axis and 0 <= ncz < self.chunks_per_axis:
+                        affected.add((ncx, ncz))
         for _cx, _cz in affected:
             self.rebuild_chunk(_cx, _cz)
 
@@ -730,7 +820,7 @@ class VoxelWorld:
               f'{len(self.world_blocks) + len(self.world_uppers)} 个方块')
 
     def set_tint(self, tint):
-        """昼夜变化时统一乘到所有区块上。"""
+        """昼夜变化时统一乘到所有区块上（发光面实体除外，保持恒亮）。"""
         self.block_tint = tint
         for entity in self.chunk_meshes.values():
             entity.color = tint
@@ -742,7 +832,14 @@ class VoxelWorld:
             destroy(entity)
             if model is not None:
                 model.removeNode()
+        for entity in list(self.glow_meshes.values()):
+            model = entity.model
+            destroy(entity)
+            if model is not None:
+                model.removeNode()
         self.chunk_meshes.clear()
+        self.glow_meshes.clear()
+        self.light_cells.clear()
         self.chunk_blocks.clear()
         self.world_blocks.clear()
         self.world_uppers.clear()

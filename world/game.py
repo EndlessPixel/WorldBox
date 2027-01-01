@@ -1250,12 +1250,9 @@ class Game:
         if hit is not None:
             (hx, hy, hz), normal, hit_y = hit
             segment = self.world.segment_at_height(hx, hy, hz, hit_y)
-            # 选择框：按连续实体区间显示（两半砖组成整格时框住整格）
-            run = self.world.solid_run(hx, hy, hz, hit_y)
-            if run is not None:
-                run_y0, run_y1 = run
-                self.ui.selector.position = (hx + .5, (run_y0 + run_y1) / 2, hz + .5)
-                self.ui.selector.scale = (1.004, max(0.004, run_y1 - run_y0), 1.004)
+            # 选择框按命中方块的真实轮廓绘制（楼梯 L 形、半砖半格等）
+            self.ui.set_selector_boxes(
+                [b[:6] for b in self.world.cell_boxes(hx, hy, hz)])
 
             if middle_click and segment is not None:   # 中键取方块
                 picked = segment[2]
@@ -1316,6 +1313,9 @@ class Game:
             visible = (dx * dx + dz * dz) <= view_sq
             if entity.enabled != visible:
                 entity.enabled = visible
+            glow = self.world.glow_meshes.get((cx, cz))
+            if glow is not None and glow.enabled != visible:
+                glow.enabled = visible
 
         # --- 昼夜更替：0=午夜, 0.25=日出, 0.5=正午, 0.75=日落 ---
         self.day_time = (self.day_time + raw_dt / config.DAY_LENGTH) % 1.0

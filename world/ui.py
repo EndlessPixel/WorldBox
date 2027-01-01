@@ -248,8 +248,10 @@ class GameUI:
         self._build_lan()
         self._build_new_save()
         self._build_player()
-        self.selector = Entity(model='wireframe_cube', color=color.white,
-                               scale=1.004, enabled=False)
+        # 选择框：按命中方块的真实轮廓（block_boxes）动态生成线框
+        self.selector = Entity(color=color.white, enabled=False)
+        self.selector.position = (0, 0, 0)
+        self._selector_key = None
 
         # 主页面 / 存档列表状态
         self.title_index = 0
@@ -2117,6 +2119,28 @@ class GameUI:
         if abs(px - slot_x) <= half and abs(py - slot_y) <= half:
             return row * cols + col
         return None
+
+    def set_selector_boxes(self, boxes):
+        """按命中方块的真实轮廓重建选择框线框（支持楼梯/半砖等非整格形状）。"""
+        key = tuple(tuple(b) for b in boxes)
+        if key == self._selector_key:
+            return
+        self._selector_key = key
+        if not key:
+            return
+        verts = []
+        e = 0.004   # 略微外扩避免与方块面 z-fighting
+        for (x0, y0, z0, x1, y1, z1) in boxes:
+            x0, y0, z0 = x0 - e, y0 - e, z0 - e
+            x1, y1, z1 = x1 + e, y1 + e, z1 + e
+            c = ((x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1),
+                 (x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1))
+            for a, b in ((0, 1), (1, 2), (2, 3), (3, 0),
+                         (4, 5), (5, 6), (6, 7), (7, 4),
+                         (0, 4), (1, 5), (2, 6), (3, 7)):
+                verts.append(c[a])
+                verts.append(c[b])
+        self.selector.model = Mesh(vertices=verts, mode='line', thickness=2)
 
     def hovered_slot(self, point):
         """返回鼠标悬停的 ('inventory'|'hotbar', 页内索引)；没命中返回 None。"""
